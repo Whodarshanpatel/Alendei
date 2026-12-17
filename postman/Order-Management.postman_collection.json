@@ -1,0 +1,106 @@
+{
+  "info": {
+    "_postman_id": "c427109a-bd76-40f2-9d76-01a265a0c7c1",
+    "name": "MEAN Order Management - Task 1 - 15/12/26",
+    "description": "Exercise the local order CRUD API and simulate a payment provider webhook. Set webhookSecret to the value in your backend .env file.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "orderId", "value": "" },
+    { "key": "webhookSecret", "value": "replace-this-with-a-long-random-secret" }
+  ],
+  "item": [
+    {
+      "name": "Health check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/health"
+      }
+    },
+    {
+      "name": "List orders",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/orders"
+      }
+    },
+    {
+      "name": "Create order",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Order created', function () {",
+              "    pm.response.to.have.status(201);",
+              "    const order = pm.response.json();",
+              "    pm.expect(order.paymentStatus).to.eql('pending');",
+              "    pm.expect(order.totalAmount).to.eql(49);",
+              "    pm.collectionVariables.set('orderId', order._id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerName\": \"Alex Morgan\",\n  \"customerEmail\": \"alex@example.com\",\n  \"items\": [\n    { \"productName\": \"Desk lamp\", \"quantity\": 2, \"unitPrice\": 24.5 }\n  ]\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/orders"
+      }
+    },
+    {
+      "name": "Get order",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/orders/{{orderId}}"
+      }
+    },
+    {
+      "name": "Update order",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerName\": \"Alex Morgan\",\n  \"customerEmail\": \"alex@example.com\",\n  \"items\": [\n    { \"productName\": \"Desk lamp - updated\", \"quantity\": 3, \"unitPrice\": 24.5 }\n  ]\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/orders/{{orderId}}"
+      }
+    },
+    {
+      "name": "Payment webhook - paid",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-webhook-secret", "value": "{{webhookSecret}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"status\": \"paid\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/webhooks/payment"
+      }
+    },
+    {
+      "name": "Delete order",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/orders/{{orderId}}"
+      }
+    }
+  ]
+}

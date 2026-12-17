@@ -1,0 +1,135 @@
+<main class="page-shell">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Order Desk home">
+      <span class="brand-mark">O</span>
+      <span>Order Desk</span>
+    </a>
+    <span class="topbar-note">A simple order management workspace</span>
+  </header>
+
+  <section class="intro">
+    <div>
+      <p class="eyebrow">OVERVIEW</p>
+      <h1>Orders, in one place.</h1>
+      <p class="intro-copy">Create and track customer orders. Payment status is updated by the payment webhook.</p>
+    </div>
+    <div class="order-count">
+      <span class="count-number">{{ orders.length }}</span>
+      <span class="count-label">total orders</span>
+    </div>
+  </section>
+
+  @if (errorMessage) {
+    <div class="notice notice-error" role="alert">{{ errorMessage }}</div>
+  }
+  @if (successMessage) {
+    <div class="notice notice-success" role="status">{{ successMessage }}</div>
+  }
+
+  <section class="panel form-panel">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">{{ editingOrderId ? 'UPDATE' : 'NEW ORDER' }}</p>
+        <h2>{{ editingOrderId ? 'Edit order details' : 'Create an order' }}</h2>
+      </div>
+      @if (editingOrderId) {
+        <button class="button button-quiet" type="button" (click)="cancelEdit()">Cancel edit</button>
+      }
+    </div>
+
+    <form #orderForm="ngForm" (ngSubmit)="saveOrder(orderForm)">
+      <div class="form-grid">
+        <label>
+          <span>Customer name</span>
+          <input name="customerName" [(ngModel)]="form.customerName" required maxlength="100" placeholder="e.g. Alex Morgan">
+        </label>
+        <label>
+          <span>Customer email</span>
+          <input name="customerEmail" [(ngModel)]="form.customerEmail" type="email" required maxlength="254" placeholder="alex@example.com">
+        </label>
+        <label class="item-field">
+          <span>Product</span>
+          <input name="productName" [(ngModel)]="form.productName" required maxlength="120" placeholder="e.g. Desk lamp">
+        </label>
+        <label>
+          <span>Quantity</span>
+          <input name="quantity" [(ngModel)]="form.quantity" type="number" min="1" step="1" required>
+        </label>
+        <label>
+          <span>Unit price</span>
+          <div class="input-with-prefix">
+            <span>$</span>
+            <input name="unitPrice" [(ngModel)]="form.unitPrice" type="number" min="0" step="0.01" required>
+          </div>
+        </label>
+      </div>
+      <div class="form-footer">
+        <p>Payment starts as <strong>pending</strong> and changes when the webhook reports an update.</p>
+        <button class="button button-primary" type="submit" [disabled]="orderForm.invalid || saving">
+          {{ saving ? 'Saving…' : editingOrderId ? 'Save changes' : 'Create order' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel orders-panel">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">YOUR WORKSPACE</p>
+        <h2>All orders</h2>
+      </div>
+      <button class="button button-quiet" type="button" (click)="loadOrders()" [disabled]="loading">
+        {{ loading ? 'Refreshing…' : 'Refresh' }}
+      </button>
+    </div>
+
+    @if (loading && orders.length === 0) {
+      <div class="empty-state">Loading orders…</div>
+    } @else if (orders.length === 0) {
+      <div class="empty-state">
+        <span class="empty-icon">↗</span>
+        <h3>No orders yet</h3>
+        <p>Create your first order using the form above.</p>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Customer</th>
+              <th>Order item</th>
+              <th>Total</th>
+              <th>Payment</th>
+              <th>Created</th>
+              <th><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (order of orders; track order._id) {
+              <tr>
+                <td>
+                  <strong class="customer-name">{{ order.customerName }}</strong>
+                  <span class="secondary-text">{{ order.customerEmail }}</span>
+                </td>
+                <td>
+                  <strong>{{ order.items[0].productName }}</strong>
+                  <span class="secondary-text">Qty {{ order.items[0].quantity }} · {{ order.items.length }} item{{ order.items.length === 1 ? '' : 's' }}</span>
+                </td>
+                <td class="amount">{{ order.totalAmount | currency:'USD':'symbol':'1.2-2' }}</td>
+                <td><span class="status" [class]="'status status-' + order.paymentStatus">{{ order.paymentStatus }}</span></td>
+                <td class="date-cell">{{ order.createdAt | date:'mediumDate' }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button class="text-button" type="button" (click)="editOrder(order)" [attr.aria-label]="'Edit order for ' + order.customerName">Edit</button>
+                    <button class="text-button text-danger" type="button" (click)="deleteOrder(order)" [attr.aria-label]="'Delete order for ' + order.customerName">Delete</button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+  <footer class="footer-note">MEAN learning project <span>·</span> Angular + Express + MongoDB</footer>
+</main>

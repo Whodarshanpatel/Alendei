@@ -1,4 +1,4 @@
-# PulseCRM - Task 2 - 19/12/26
+# PulseCRM - Task 2 - 17/12/26
 
 A full-stack Customer Relationship Management (CRM) web application built with the **MEAN** stack (**MongoDB**, **Express.js**, **Angular**, **Node.js**) and **ExcelJS**. It provides live customer CRUD operations, dashboard analytics, search/filtering/sorting/pagination, one-click `.xlsx` Excel exports, and a modular webhook-ready architecture for future Payment Gateway Simulator integration.
 

@@ -1,0 +1,282 @@
+<div class="log-detail-page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">
+        <a routerLink="/webhook-logs">Webhook Delivery Logs</a>
+        <span>/</span>
+        <span class="mono">{{ log()?.logId || 'Details' }}</span>
+      </div>
+      <h1 class="page-title">Delivery Log Details</h1>
+    </div>
+
+    <div class="header-actions">
+      <a routerLink="/webhook-logs" class="btn btn-secondary">Back to Delivery Logs</a>
+      @if (!loading() && log()) {
+        <button type="button" class="btn btn-secondary" (click)="loadDetails()">Refresh</button>
+      }
+    </div>
+  </div>
+
+  @if (loading()) {
+    <section class="panel">
+      <app-loading-spinner message="Loading delivery log and event payload..." />
+    </section>
+  } @else if (errorMessage()) {
+    <app-empty-state
+      variant="error"
+      title="Delivery Log Not Found"
+      [description]="errorMessage()!"
+      actionLabel="Retry"
+      (action)="loadDetails()"
+    />
+  } @else if (log(); as item) {
+    @if (retryFeedback(); as fb) {
+      <div
+        class="alert"
+        [class.alert--success]="fb.tone === 'success'"
+        [class.alert--error]="fb.tone === 'error'"
+        role="status"
+      >
+        {{ fb.message }}
+      </div>
+    }
+
+    <section class="panel summary-banner">
+      <div>
+        <div class="summary-ids">
+          <span class="mono event-id">{{ item.eventId }}</span>
+          <span class="event-chip mono">{{ item.eventType }}</span>
+          <app-status-badge [status]="item.deliveryStatus" />
+        </div>
+        <div class="summary-sub">
+          Attempt <strong>#{{ item.attemptNumber }}</strong> of max
+          <strong>{{ maxAttempts() }}</strong> · Log <span class="mono">{{ item.logId }}</span>
+        </div>
+        <div class="mono dest-url">{{ item.destinationUrl }}</div>
+      </div>
+
+      <div class="summary-actions">
+        @if (retryEligibility().allowed) {
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="retrying()"
+            (click)="openRetryDialog()"
+          >
+            {{ retrying() ? 'Retrying...' : 'Retry Delivery' }}
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="btn btn-secondary"
+            disabled
+            [title]="retryEligibility().reason"
+          >
+            Retry Unavailable
+          </button>
+        }
+      </div>
+    </section>
+
+    @if (!retryEligibility().allowed && retryEligibility().reason) {
+      <div class="policy-banner">
+        <strong>Retry Status:</strong> {{ retryEligibility().reason }}
+      </div>
+    }
+
+    @if (item.errorDetails) {
+      <div class="alert alert--error">
+        <strong>Error Details:</strong> {{ item.errorDetails }}
+      </div>
+    }
+
+    <section class="details-grid">
+      <article class="panel">
+        <h2 class="section-title">Delivery Telemetry</h2>
+        <dl class="kv-list">
+          <div class="kv-row">
+            <dt>Event ID</dt>
+            <dd class="mono">{{ item.eventId }}</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Event Type</dt>
+            <dd class="mono">{{ item.eventType }}</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Webhook Config</dt>
+            <dd>
+              @if (item.webhookName) {
+                <span>{{ item.webhookName }} (</span>
+              }
+              <a [routerLink]="['/webhooks', item.webhookId]" class="mono id-link">
+                {{ item.webhookId }}
+              </a>
+              @if (item.webhookName) {
+                <span>)</span>
+              }
+            </dd>
+          </div>
+          <div class="kv-row">
+            <dt>Destination URL</dt>
+            <dd class="mono">{{ item.destinationUrl }}</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Delivery Status</dt>
+            <dd><app-status-badge [status]="item.deliveryStatus" /></dd>
+          </div>
+          <div class="kv-row">
+            <dt>HTTP Response Status</dt>
+            <dd class="mono">
+              {{ item.httpStatus !== null ? item.httpStatus : 'No HTTP response (network/timeout error)' }}
+            </dd>
+          </div>
+        </dl>
+      </article>
+
+      <article class="panel">
+        <h2 class="section-title">Timestamps &amp; Response</h2>
+        <dl class="kv-list">
+          <div class="kv-row">
+            <dt>Attempt Number</dt>
+            <dd class="mono">#{{ item.attemptNumber }}</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Delivered At</dt>
+            <dd>{{ item.deliveredAt | date: 'medium' }}</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Duration</dt>
+            <dd class="mono">{{ item.durationMs }} ms</dd>
+          </div>
+          @if (item.nextRetryAt) {
+            <div class="kv-row">
+              <dt>Scheduled Retry At</dt>
+              <dd>{{ item.nextRetryAt | date: 'medium' }}</dd>
+            </div>
+          }
+          @if (item.retriedFromLogId) {
+            <div class="kv-row">
+              <dt>Retried From</dt>
+              <dd>
+                <a [routerLink]="['/webhook-logs', item.retriedFromLogId]" class="mono id-link">
+                  {{ item.retriedFromLogId }}
+                </a>
+              </dd>
+            </div>
+          }
+          @if (item.retriedByLogId) {
+            <div class="kv-row">
+              <dt>Retried By</dt>
+              <dd>
+                <a [routerLink]="['/webhook-logs', item.retriedByLogId]" class="mono id-link">
+                  {{ item.retriedByLogId }}
+                </a>
+              </dd>
+            </div>
+          }
+          <div class="kv-row kv-row-block">
+            <dt>Response Message</dt>
+            <dd class="mono response-msg">{{ item.responseMessage || '—' }}</dd>
+          </div>
+        </dl>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="payload-header">
+        <div>
+          <h2 class="section-title">Original Event Payload</h2>
+          <p class="section-sub">
+            Exact JSON body signed with HMAC-SHA256 (<span class="mono">X-Webhook-Signature</span>). Signing secrets are never exposed.
+          </p>
+        </div>
+      </div>
+
+      @if (item.eventPayload) {
+        <pre class="json-viewer mono">{{ item.eventPayload | json }}</pre>
+      } @else {
+        <app-empty-state
+          title="Payload unavailable"
+          description="The associated webhook event payload could not be found."
+        />
+      }
+    </section>
+
+    <section class="panel">
+      <h2 class="section-title">Attempt History for {{ item.eventId }}</h2>
+      <p class="section-sub">All recorded delivery attempts for this event across subscribed webhooks</p>
+
+      @if (historyLoading()) {
+        <app-loading-spinner message="Loading attempt history..." />
+      } @else if (eventAttempts().length === 0) {
+        <app-empty-state
+          title="No attempt history found"
+          description="No delivery logs were found for this event."
+        />
+      } @else {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Attempt</th>
+                <th>Log ID</th>
+                <th>Webhook ID</th>
+                <th>Status</th>
+                <th>HTTP</th>
+                <th>Duration</th>
+                <th>Error / Response</th>
+                <th>Delivered At</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (att of eventAttempts(); track att.logId) {
+                <tr [class.current-row]="att.logId === item.logId">
+                  <td class="mono">#{{ att.attemptNumber }}</td>
+                  <td>
+                    <a [routerLink]="['/webhook-logs', att.logId]" class="mono id-link">
+                      {{ att.logId }}
+                    </a>
+                    @if (att.logId === item.logId) {
+                      <span class="current-pill">Viewing</span>
+                    }
+                  </td>
+                  <td class="mono">{{ att.webhookId }}</td>
+                  <td><app-status-badge [status]="att.deliveryStatus" /></td>
+                  <td class="mono">{{ att.httpStatus !== null ? att.httpStatus : 'ERR' }}</td>
+                  <td class="mono">{{ att.durationMs }} ms</td>
+                  <td class="summary-msg">
+                    @if (att.errorDetails) {
+                      <span class="text-failed">{{ att.errorDetails }}</span>
+                    } @else {
+                      <span>{{ att.responseMessage || 'OK' }}</span>
+                    }
+                  </td>
+                  <td class="time-cell">{{ att.deliveredAt | date: 'medium' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>
+
+<app-confirm-dialog
+  [open]="retryDialogOpen()"
+  title="Confirm Webhook Retry"
+  [message]="
+    'Send retry attempt #' +
+    ((log()?.attemptNumber || 0) + 1) +
+    ' for event ' +
+    (log()?.eventId || '') +
+    ' to ' +
+    (log()?.destinationUrl || '') +
+    '?'
+  "
+  confirmLabel="Send Retry"
+  tone="primary"
+  [busy]="retrying()"
+  (confirmed)="confirmRetry()"
+  (cancelled)="closeRetryDialog()"
+/>

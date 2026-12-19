@@ -1,0 +1,183 @@
+@if (loading()) {
+  <div class="card">
+    <app-loading-spinner label="Loading customer details..." />
+  </div>
+} @else if (errorMessage()) {
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Customer Profile</h1>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/customers" class="btn btn-secondary">&larr; Back to Customers</a>
+    </div>
+  </div>
+  <div class="alert alert-danger">
+    <div>
+      <strong>Unable to load customer</strong>
+      <div>{{ errorMessage() }}</div>
+    </div>
+  </div>
+} @else if (customer(); as c) {
+  <div class="page-header">
+    <div>
+      <div class="title-row">
+        <h1 class="page-title">{{ c.fullName }}</h1>
+        <span class="mono-code">{{ c.customerId }}</span>
+        <app-status-badge [status]="c.status" />
+      </div>
+      <p class="page-subtitle">
+        {{ c.jobTitle ? c.jobTitle + ' at ' : '' }}{{ c.companyName }}
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <a routerLink="/customers" class="btn btn-secondary">&larr; Back to Customers</a>
+      <a [routerLink]="['/customers', c._id, 'edit']" class="btn btn-primary">Edit Customer</a>
+      <button type="button" class="btn btn-danger" (click)="showDeleteDialog.set(true)">
+        Delete
+      </button>
+    </div>
+  </div>
+
+  <div class="detail-grid">
+    <!-- Contact & Company Card -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Contact &amp; Organization</h2>
+      </div>
+      <div class="card-body">
+        <dl class="info-list">
+          <div class="info-item">
+            <dt>Unique Customer ID</dt>
+            <dd><span class="mono-code">{{ c.customerId }}</span></dd>
+          </div>
+          <div class="info-item">
+            <dt>Email Address</dt>
+            <dd><a [href]="'mailto:' + c.email" class="email-link">{{ c.email }}</a></dd>
+          </div>
+          <div class="info-item">
+            <dt>Phone Number</dt>
+            <dd>{{ c.phone }}</dd>
+          </div>
+          <div class="info-item">
+            <dt>Company Name</dt>
+            <dd>{{ c.companyName }}</dd>
+          </div>
+          <div class="info-item">
+            <dt>Job Title</dt>
+            <dd>{{ c.jobTitle || 'Not specified' }}</dd>
+          </div>
+          <div class="info-item">
+            <dt>Customer Source</dt>
+            <dd>{{ c.source || 'Not specified' }}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- Location & Timestamps Card -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Address &amp; Metadata</h2>
+      </div>
+      <div class="card-body">
+        <dl class="info-list">
+          <div class="info-item">
+            <dt>Full Address</dt>
+            <dd>{{ formatLocation(c) }}</dd>
+          </div>
+          <div class="info-item">
+            <dt>City</dt>
+            <dd>{{ c.city || '—' }}</dd>
+          </div>
+          <div class="info-item">
+            <dt>State / Province</dt>
+            <dd>{{ c.state || '—' }}</dd>
+          </div>
+          <div class="info-item">
+            <dt>Country</dt>
+            <dd>{{ c.country || '—' }}</dd>
+          </div>
+          <div class="info-item">
+            <dt>Created Date</dt>
+            <dd>{{ c.createdAt | date: 'medium' }}</dd>
+          </div>
+          <div class="info-item">
+            <dt>Last Updated</dt>
+            <dd>{{ c.updatedAt | date: 'medium' }}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- Notes Card -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Notes</h2>
+      </div>
+      <div class="card-body">
+        @if (c.notes) {
+          <p class="notes-text">{{ c.notes }}</p>
+        } @else {
+          <p class="muted-text">No notes have been recorded for this customer yet.</p>
+        }
+      </div>
+    </section>
+
+    <!-- Payment Webhook Readiness Card -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Payment Integration Summary</h2>
+        <span class="integration-pill">Webhook Ready</span>
+      </div>
+      <div class="card-body">
+        <dl class="info-list">
+          <div class="info-item">
+            <dt>Last Payment Status</dt>
+            <dd class="capitalize">{{ c.paymentSummary?.lastPaymentStatus || 'none' }}</dd>
+          </div>
+          <div class="info-item">
+            <dt>Total Paid</dt>
+            <dd>{{ (c.paymentSummary?.totalPaid ?? 0) | currency: (c.paymentSummary?.latestCurrency || 'INR'):'symbol':'1.2-2' }}</dd>
+          </div>
+          <div class="info-item">
+            <dt>Latest Payment ID</dt>
+            <dd>{{ c.paymentSummary?.latestPaymentId || '—' }}</dd>
+          </div>
+          <div class="info-item">
+            <dt>Last Transaction ID</dt>
+            <dd>{{ c.paymentSummary?.lastTransactionId || 'No transactions yet' }}</dd>
+          </div>
+          @if (c.paymentSummary?.latestFailureReason) {
+            <div class="info-item">
+              <dt>Latest Failure Reason</dt>
+              <dd>{{ c.paymentSummary?.latestFailureReason }}</dd>
+            </div>
+          }
+          @if (c.paymentSummary?.latestRefundReason) {
+            <div class="info-item">
+              <dt>Latest Refund Reason</dt>
+              <dd>{{ c.paymentSummary?.latestRefundReason }}</dd>
+            </div>
+          }
+        </dl>
+      </div>
+    </section>
+  </div>
+
+  <app-confirm-dialog
+    [open]="showDeleteDialog()"
+    title="Delete Customer"
+    [message]="
+      'Are you sure you want to permanently delete ' +
+      c.fullName +
+      ' (' +
+      c.customerId +
+      ')? This action cannot be undone.'
+    "
+    confirmText="Delete Customer"
+    [busy]="deleting()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="showDeleteDialog.set(false)"
+  />
+}

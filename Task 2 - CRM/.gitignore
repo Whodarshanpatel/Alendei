@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Angular build & cache
+frontend/dist/
+frontend/.angular/
+frontend/tmp/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/

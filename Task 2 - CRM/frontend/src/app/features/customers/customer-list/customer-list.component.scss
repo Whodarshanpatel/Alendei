@@ -1,0 +1,124 @@
+.filter-card {
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.875rem;
+}
+
+.search-box {
+  flex: 2 1 260px;
+}
+
+.filter-field {
+  flex: 1 1 170px;
+}
+
+.filter-reset {
+  display: flex;
+  align-items: flex-end;
+}
+
+.sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0;
+  background: transparent;
+  border: none;
+  font: inherit;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.sort-btn:hover {
+  color: var(--text-primary);
+}
+
+.name-cell {
+  display: flex;
+  flex-direction: column;
+}
+
+.customer-link {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.customer-link:hover {
+  color: var(--primary);
+}
+
+.job-subtitle {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.actions-col,
+.actions-cell {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.row-actions {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.delete-btn {
+  color: var(--danger);
+}
+
+.delete-btn:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger-hover);
+}
+
+.pagination-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1.25rem;
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-app);
+}
+
+.pagination-info {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.limit-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.limit-select {
+  width: auto;
+  padding: 0.28rem 0.5rem;
+  font-size: 0.82rem;
+}
+
+.pagination-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}

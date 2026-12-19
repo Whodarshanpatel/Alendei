@@ -1,0 +1,236 @@
+{
+  "v": 2,
+  "name": "PulseCRM API - Task 2 - 19/12/26",
+  "folders": [
+    {
+      "v": 2,
+      "name": "1. Health & Readiness",
+      "folders": [],
+      "requests": [
+        {
+          "v": "4",
+          "name": "Health Check",
+          "method": "GET",
+          "endpoint": "http://localhost:5000/api/health",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Webhook Readiness Status",
+          "method": "GET",
+          "endpoint": "http://localhost:5000/api/webhooks/payment/status",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        }
+      ]
+    },
+    {
+      "v": 2,
+      "name": "2. Customer CRUD",
+      "folders": [],
+      "requests": [
+        {
+          "v": "4",
+          "name": "Create Customer (201)",
+          "method": "POST",
+          "endpoint": "http://localhost:5000/api/customers",
+          "params": [],
+          "headers": [
+            { "key": "Content-Type", "value": "application/json", "active": true }
+          ],
+          "auth": { "authType": "none", "authActive": true },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"fullName\": \"Aarav Mehta\",\n  \"email\": \"aarav.mehta@acme.io\",\n  \"phone\": \"+1-415-555-0101\",\n  \"companyName\": \"Acme Cloud\",\n  \"jobTitle\": \"VP of Engineering\",\n  \"address\": \"100 Market St\",\n  \"city\": \"San Francisco\",\n  \"state\": \"CA\",\n  \"country\": \"USA\",\n  \"status\": \"Active\",\n  \"source\": \"Website\",\n  \"notes\": \"Enterprise trial lead\"\n}"
+          },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Get All Customers (200)",
+          "method": "GET",
+          "endpoint": "http://localhost:5000/api/customers",
+          "params": [
+            { "key": "page", "value": "1", "active": true },
+            { "key": "limit", "value": "10", "active": true },
+            { "key": "sortBy", "value": "createdAt", "active": true },
+            { "key": "sortOrder", "value": "desc", "active": true }
+          ],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Search & Filter Customers (200)",
+          "method": "GET",
+          "endpoint": "http://localhost:5000/api/customers",
+          "params": [
+            { "key": "search", "value": "aarav", "active": true },
+            { "key": "status", "value": "Active", "active": true },
+            { "key": "company", "value": "Acme Cloud", "active": true }
+          ],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Get Customer by ID or CUST-Code (200)",
+          "method": "GET",
+          "endpoint": "http://localhost:5000/api/customers/CUST-1001",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Update Customer (200)",
+          "method": "PUT",
+          "endpoint": "http://localhost:5000/api/customers/CUST-1001",
+          "params": [],
+          "headers": [
+            { "key": "Content-Type", "value": "application/json", "active": true }
+          ],
+          "auth": { "authType": "none", "authActive": true },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"jobTitle\": \"Chief Technology Officer\",\n  \"status\": \"Inactive\",\n  \"notes\": \"Updated via Hoppscotch\"\n}"
+          },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Export Customers to Excel (.xlsx)",
+          "method": "GET",
+          "endpoint": "http://localhost:5000/api/customers/export",
+          "params": [
+            { "key": "status", "value": "Active", "active": false },
+            { "key": "search", "value": "", "active": false },
+            { "key": "company", "value": "", "active": false }
+          ],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Delete Customer (200)",
+          "method": "DELETE",
+          "endpoint": "http://localhost:5000/api/customers/CUST-1001",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        }
+      ]
+    },
+    {
+      "v": 2,
+      "name": "3. Dashboard",
+      "folders": [],
+      "requests": [
+        {
+          "v": "4",
+          "name": "Get Dashboard Stats (200)",
+          "method": "GET",
+          "endpoint": "http://localhost:5000/api/dashboard/stats",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        }
+      ]
+    },
+    {
+      "v": 2,
+      "name": "4. Negative & Validation Cases",
+      "folders": [],
+      "requests": [
+        {
+          "v": "4",
+          "name": "Duplicate Email (409)",
+          "method": "POST",
+          "endpoint": "http://localhost:5000/api/customers",
+          "params": [],
+          "headers": [
+            { "key": "Content-Type", "value": "application/json", "active": true }
+          ],
+          "auth": { "authType": "none", "authActive": true },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"fullName\": \"Duplicate Email Test\",\n  \"email\": \"AARAV.MEHTA@ACME.IO\",\n  \"phone\": \"+1-415-555-0102\",\n  \"companyName\": \"Acme Cloud\"\n}"
+          },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Invalid Email & Missing Fields (400)",
+          "method": "POST",
+          "endpoint": "http://localhost:5000/api/customers",
+          "params": [],
+          "headers": [
+            { "key": "Content-Type", "value": "application/json", "active": true }
+          ],
+          "auth": { "authType": "none", "authActive": true },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"fullName\": \"A\",\n  \"email\": \"invalid-email\",\n  \"phone\": \"123\",\n  \"companyName\": \"\"\n}"
+          },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Invalid MongoDB ID Format (400)",
+          "method": "GET",
+          "endpoint": "http://localhost:5000/api/customers/invalid-id12",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Non-Existent Customer (404)",
+          "method": "GET",
+          "endpoint": "http://localhost:5000/api/customers/000000000000000000000000",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        }
+      ]
+    }
+  ],
+  "requests": []
+}

@@ -1,0 +1,594 @@
+{
+  "v": 2,
+  "name": "Payment Gateway Simulator REST API - Task 3 - 19/12/26",
+  "folders": [
+    {
+      "v": 2,
+      "name": "1. Health & Readiness",
+      "folders": [],
+      "requests": [
+        {
+          "v": "4",
+          "name": "API Root Info",
+          "method": "GET",
+          "endpoint": "http://localhost:5001/api",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Health & MongoDB Ping",
+          "method": "GET",
+          "endpoint": "http://localhost:5001/api/health",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        }
+      ]
+    },
+    {
+      "v": 2,
+      "name": "2. Payment Management (Phase 2)",
+      "folders": [],
+      "requests": [
+        {
+          "v": "4",
+          "name": "Create Payment (201)",
+          "method": "POST",
+          "endpoint": "http://localhost:5001/api/payments",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"customerId\": \"CUST-0001\",\n  \"customerName\": \"Aarav Sharma\",\n  \"customerEmail\": \"aarav.sharma@example.com\",\n  \"amount\": 1499.5,\n  \"currency\": \"INR\",\n  \"paymentMethod\": \"UPI\",\n  \"description\": \"Annual SaaS Subscription\",\n  \"metadata\": {\n    \"plan\": \"pro-yearly\",\n    \"source\": \"checkout-web\"\n  }\n}"
+          },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "List All Payments (200)",
+          "method": "GET",
+          "endpoint": "http://localhost:5001/api/payments",
+          "params": [
+            { "key": "page", "value": "1", "active": true },
+            { "key": "limit", "value": "20", "active": true }
+          ],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Get Payment By ID (200)",
+          "method": "GET",
+          "endpoint": "http://localhost:5001/api/payments/{{paymentId}}",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        }
+      ]
+    },
+    {
+      "v": 2,
+      "name": "3. Payment Simulation & Transaction History (Phase 3)",
+      "folders": [],
+      "requests": [
+        {
+          "v": "4",
+          "name": "Simulate Pending (200)",
+          "method": "POST",
+          "endpoint": "http://localhost:5001/api/payments/{{paymentId}}/simulate",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"outcome\": \"pending\",\n  \"paymentMethod\": \"UPI\",\n  \"notes\": \"Awaiting simulated UPI PIN approval\"\n}"
+          },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Simulate Success with Transaction Ref (200)",
+          "method": "POST",
+          "endpoint": "http://localhost:5001/api/payments/{{paymentId}}/simulate",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"outcome\": \"success\",\n  \"paymentMethod\": \"UPI\",\n  \"notes\": \"UPI collect request approved\"\n}"
+          },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Simulate Failed with Reason (200)",
+          "method": "POST",
+          "endpoint": "http://localhost:5001/api/payments/{{paymentId}}/simulate",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"outcome\": \"failed\",\n  \"paymentMethod\": \"Card\",\n  \"failureReason\": \"Insufficient simulated funds\",\n  \"notes\": \"Card authorization declined\"\n}"
+          },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Refund Successful Payment (200)",
+          "method": "POST",
+          "endpoint": "http://localhost:5001/api/payments/{{paymentId}}/refund",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"reason\": \"Customer requested cancellation\"\n}"
+          },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Get Payment Transaction History (200)",
+          "method": "GET",
+          "endpoint": "http://localhost:5001/api/payments/{{paymentId}}/transactions",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "List All Transaction History (200)",
+          "method": "GET",
+          "endpoint": "http://localhost:5001/api/payments/transactions",
+          "params": [
+            { "key": "page", "value": "1", "active": true },
+            { "key": "limit", "value": "20", "active": true }
+          ],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        }
+      ]
+    },
+    {
+      "v": 2,
+      "name": "4. Validation & Transition Errors",
+      "folders": [],
+      "requests": [
+        {
+          "v": "4",
+          "name": "Create Payment - Invalid Amount <= 0 (400)",
+          "method": "POST",
+          "endpoint": "http://localhost:5001/api/payments",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"customerId\": \"CUST-0001\",\n  \"customerName\": \"Aarav Sharma\",\n  \"customerEmail\": \"aarav.sharma@example.com\",\n  \"amount\": 0\n}"
+          },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Get Invalid Payment ID (404)",
+          "method": "GET",
+          "endpoint": "http://localhost:5001/api/payments/PAY-INVALID-999",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Duplicate Simulation Attempt (409)",
+          "method": "POST",
+          "endpoint": "http://localhost:5001/api/payments/{{paymentId}}/simulate",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"outcome\": \"success\"\n}"
+          },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Refund Non-Success Payment (409)",
+          "method": "POST",
+          "endpoint": "http://localhost:5001/api/payments/{{paymentId}}/refund",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"reason\": \"Invalid refund attempt\"\n}"
+          },
+          "preRequestScript": "",
+          "testScript": ""
+        }
+      ]
+    },
+    {
+      "v": 2,
+      "name": "5. Webhook Configuration Management (Phase 4)",
+      "folders": [],
+      "requests": [
+        {
+          "v": "4",
+          "name": "Register Webhook (201)",
+          "method": "POST",
+          "endpoint": "http://localhost:5001/api/webhooks",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"name\": \"Order Service Receiver\",\n  \"description\": \"Receives simulated payment lifecycle updates\",\n  \"url\": \"https://webhook.site/demo-payment-receiver\",\n  \"subscribedEvents\": [\n    \"payment.success\",\n    \"payment.failed\",\n    \"payment.refunded\"\n  ],\n  \"isActive\": true\n}"
+          },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "List Webhooks (200)",
+          "method": "GET",
+          "endpoint": "http://localhost:5001/api/webhooks",
+          "params": [
+            { "key": "page", "value": "1", "active": true },
+            { "key": "limit", "value": "20", "active": true }
+          ],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Get Webhook By ID (200)",
+          "method": "GET",
+          "endpoint": "http://localhost:5001/api/webhooks/{{webhookId}}",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Update Webhook URL & Events (200)",
+          "method": "PUT",
+          "endpoint": "http://localhost:5001/api/webhooks/{{webhookId}}",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"name\": \"Order Service Receiver v2\",\n  \"url\": \"https://webhook.site/demo-payment-receiver-v2\",\n  \"subscribedEvents\": [\n    \"payment.success\",\n    \"payment.refunded\"\n  ]\n}"
+          },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Disable Webhook (200)",
+          "method": "PUT",
+          "endpoint": "http://localhost:5001/api/webhooks/{{webhookId}}",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"isActive\": false\n}"
+          },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Enable Webhook (200)",
+          "method": "PUT",
+          "endpoint": "http://localhost:5001/api/webhooks/{{webhookId}}",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"isActive\": true\n}"
+          },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Delete Webhook (200)",
+          "method": "DELETE",
+          "endpoint": "http://localhost:5001/api/webhooks/{{webhookId}}",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Register Webhook - Invalid URL (400)",
+          "method": "POST",
+          "endpoint": "http://localhost:5001/api/webhooks",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"name\": \"Bad URL Webhook\",\n  \"url\": \"ftp://invalid-scheme.local/hook\",\n  \"subscribedEvents\": [\"payment.success\"]\n}"
+          },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Register Webhook - Unsupported Event (400)",
+          "method": "POST",
+          "endpoint": "http://localhost:5001/api/webhooks",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": {
+            "contentType": "application/json",
+            "body": "{\n  \"name\": \"Bad Event Webhook\",\n  \"url\": \"https://webhook.site/bad-event-test\",\n  \"subscribedEvents\": [\"payment.success\", \"invoice.unknown\"]\n}"
+          },
+          "preRequestScript": "",
+          "testScript": ""
+        }
+      ]
+    },
+    {
+      "v": 2,
+      "name": "6. Webhook Events, Delivery Logs & Retries (Phase 5)",
+      "folders": [],
+      "requests": [
+        {
+          "v": "4",
+          "name": "List Webhook Events (200)",
+          "method": "GET",
+          "endpoint": "http://localhost:5001/api/webhooks/events",
+          "params": [
+            { "key": "page", "value": "1", "active": true },
+            { "key": "limit", "value": "20", "active": true }
+          ],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "List All Webhook Delivery Logs (200)",
+          "method": "GET",
+          "endpoint": "http://localhost:5001/api/webhooks/logs",
+          "params": [
+            { "key": "page", "value": "1", "active": true },
+            { "key": "limit", "value": "20", "active": true }
+          ],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Get Delivery Logs By Webhook ID (200)",
+          "method": "GET",
+          "endpoint": "http://localhost:5001/api/webhooks/{{webhookId}}/logs",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Retry Failed Delivery Log (200)",
+          "method": "POST",
+          "endpoint": "http://localhost:5001/api/webhooks/logs/{{logId}}/retry",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        }
+      ]
+    },
+    {
+      "v": 2,
+      "name": "7. Webhook Delivery Logs & Retry Management (Phase 6)",
+      "folders": [],
+      "requests": [
+        {
+          "v": "4",
+          "name": "Get All Delivery Logs (200)",
+          "method": "GET",
+          "endpoint": "http://localhost:5001/api/webhook-logs",
+          "params": [
+            { "key": "page", "value": "1", "active": true },
+            { "key": "limit", "value": "20", "active": true },
+            { "key": "sortBy", "value": "deliveredAt", "active": true },
+            { "key": "sortOrder", "value": "desc", "active": true }
+          ],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Filter Failed Delivery Logs (200)",
+          "method": "GET",
+          "endpoint": "http://localhost:5001/api/webhook-logs",
+          "params": [
+            { "key": "deliveryStatus", "value": "Failed", "active": true },
+            { "key": "eventType", "value": "payment.success", "active": false },
+            { "key": "webhookId", "value": "{{webhookId}}", "active": false }
+          ],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Get Specific Delivery Log By ID (200)",
+          "method": "GET",
+          "endpoint": "http://localhost:5001/api/webhook-logs/{{logId}}",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Get Delivery Attempts By Event ID (200)",
+          "method": "GET",
+          "endpoint": "http://localhost:5001/api/webhook-logs/event/{{eventId}}",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Retry Failed Delivery (200)",
+          "method": "POST",
+          "endpoint": "http://localhost:5001/api/webhook-logs/{{logId}}/retry",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        }
+      ]
+    },
+    {
+      "v": 2,
+      "name": "8. Dashboard & Analytics APIs (Phase 7)",
+      "folders": [],
+      "requests": [
+        {
+          "v": "4",
+          "name": "Dashboard Payment Stats (200)",
+          "method": "GET",
+          "endpoint": "http://localhost:5001/api/dashboard/stats",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Dashboard Recent Transactions (200)",
+          "method": "GET",
+          "endpoint": "http://localhost:5001/api/dashboard/recent-transactions",
+          "params": [
+            { "key": "limit", "value": "10", "active": true }
+          ],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Dashboard Webhook Stats (200)",
+          "method": "GET",
+          "endpoint": "http://localhost:5001/api/dashboard/webhook-stats",
+          "params": [],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Dashboard Transaction Analytics (200)",
+          "method": "GET",
+          "endpoint": "http://localhost:5001/api/dashboard/analytics",
+          "params": [
+            { "key": "days", "value": "30", "active": true },
+            { "key": "startDate", "value": "2026-12-01", "active": false },
+            { "key": "endDate", "value": "2026-12-31", "active": false }
+          ],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        },
+        {
+          "v": "4",
+          "name": "Dashboard Analytics - Invalid Date Range (400)",
+          "method": "GET",
+          "endpoint": "http://localhost:5001/api/dashboard/analytics",
+          "params": [
+            { "key": "startDate", "value": "2026-12-20", "active": true },
+            { "key": "endDate", "value": "2026-12-01", "active": true }
+          ],
+          "headers": [],
+          "auth": { "authType": "none", "authActive": true },
+          "body": { "contentType": null, "body": null },
+          "preRequestScript": "",
+          "testScript": ""
+        }
+      ]
+    }
+  ],
+  "requests": []
+}

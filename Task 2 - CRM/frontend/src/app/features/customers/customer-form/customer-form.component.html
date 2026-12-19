@@ -1,0 +1,271 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">
+      @if (isEditMode()) {
+        Edit Customer
+        @if (customerCode()) {
+          <span class="mono-code">{{ customerCode() }}</span>
+        }
+      } @else {
+        Add New Customer
+      }
+    </h1>
+    <p class="page-subtitle">
+      @if (isEditMode()) {
+        Update customer profile information and save changes to MongoDB
+      } @else {
+        Create a new customer profile in your CRM database
+      }
+    </p>
+  </div>
+
+  <div class="header-actions">
+    <a
+      [routerLink]="isEditMode() ? ['/customers', customerIdParam()] : ['/customers']"
+      class="btn btn-secondary"
+    >
+      &larr; Back
+    </a>
+  </div>
+</div>
+
+@if (loadingRecord()) {
+  <div class="card">
+    <app-loading-spinner label="Loading customer profile..." />
+  </div>
+} @else {
+  @if (formError()) {
+    <div class="alert alert-danger form-alert">
+      <div>
+        <strong>Unable to save customer</strong>
+        <div>{{ formError() }}</div>
+      </div>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="card form-card">
+    <!-- Section 1: Primary Contact -->
+    <div class="form-section">
+      <h2 class="section-title">Primary Contact</h2>
+      <div class="form-grid">
+        <div class="form-field">
+          <label class="form-label" for="fullName">
+            Full Name <span class="required-star">*</span>
+          </label>
+          <input
+            id="fullName"
+            type="text"
+            class="form-control"
+            formControlName="fullName"
+            placeholder="e.g. Aarav Mehta"
+            [class.is-invalid]="hasError('fullName')"
+            (input)="clearServerFieldError('fullName')"
+          />
+          @if (getFieldError('fullName', 'Full name'); as err) {
+            <div class="field-error">{{ err }}</div>
+          }
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="email">
+            Email Address <span class="required-star">*</span>
+          </label>
+          <input
+            id="email"
+            type="email"
+            class="form-control"
+            formControlName="email"
+            placeholder="e.g. aarav@company.com"
+            [class.is-invalid]="hasError('email')"
+            (input)="clearServerFieldError('email')"
+          />
+          @if (getFieldError('email', 'Email address'); as err) {
+            <div class="field-error">{{ err }}</div>
+          }
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="phone">
+            Phone Number <span class="required-star">*</span>
+          </label>
+          <input
+            id="phone"
+            type="tel"
+            class="form-control"
+            formControlName="phone"
+            placeholder="e.g. +1-415-555-0101"
+            [class.is-invalid]="hasError('phone')"
+            (input)="clearServerFieldError('phone')"
+          />
+          @if (getFieldError('phone', 'Phone number'); as err) {
+            <div class="field-error">{{ err }}</div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2: Company & Role -->
+    <div class="form-section">
+      <h2 class="section-title">Company &amp; Role</h2>
+      <div class="form-grid">
+        <div class="form-field">
+          <label class="form-label" for="companyName">
+            Company Name <span class="required-star">*</span>
+          </label>
+          <input
+            id="companyName"
+            type="text"
+            class="form-control"
+            formControlName="companyName"
+            placeholder="e.g. Acme Cloud Inc."
+            [class.is-invalid]="hasError('companyName')"
+            (input)="clearServerFieldError('companyName')"
+          />
+          @if (getFieldError('companyName', 'Company name'); as err) {
+            <div class="field-error">{{ err }}</div>
+          }
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="jobTitle">Job Title</label>
+          <input
+            id="jobTitle"
+            type="text"
+            class="form-control"
+            formControlName="jobTitle"
+            placeholder="e.g. VP of Engineering"
+            [class.is-invalid]="hasError('jobTitle')"
+          />
+          @if (getFieldError('jobTitle', 'Job title'); as err) {
+            <div class="field-error">{{ err }}</div>
+          }
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="status">
+            Customer Status <span class="required-star">*</span>
+          </label>
+          <select id="status" class="form-control" formControlName="status">
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="source">Customer Source</label>
+          <select id="source" class="form-control" formControlName="source">
+            @for (src of sourceOptions(); track src) {
+              <option [value]="src">{{ src }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 3: Address -->
+    <div class="form-section">
+      <h2 class="section-title">Location Details</h2>
+      <div class="form-grid">
+        <div class="form-field full-span">
+          <label class="form-label" for="address">Street Address</label>
+          <input
+            id="address"
+            type="text"
+            class="form-control"
+            formControlName="address"
+            placeholder="e.g. 100 Market Street, Suite 400"
+            [class.is-invalid]="hasError('address')"
+          />
+          @if (getFieldError('address', 'Address'); as err) {
+            <div class="field-error">{{ err }}</div>
+          }
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="city">City</label>
+          <input
+            id="city"
+            type="text"
+            class="form-control"
+            formControlName="city"
+            placeholder="e.g. San Francisco"
+            [class.is-invalid]="hasError('city')"
+          />
+          @if (getFieldError('city', 'City'); as err) {
+            <div class="field-error">{{ err }}</div>
+          }
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="state">State / Province</label>
+          <input
+            id="state"
+            type="text"
+            class="form-control"
+            formControlName="state"
+            placeholder="e.g. CA"
+            [class.is-invalid]="hasError('state')"
+          />
+          @if (getFieldError('state', 'State'); as err) {
+            <div class="field-error">{{ err }}</div>
+          }
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="country">Country</label>
+          <input
+            id="country"
+            type="text"
+            class="form-control"
+            formControlName="country"
+            placeholder="e.g. USA"
+            [class.is-invalid]="hasError('country')"
+          />
+          @if (getFieldError('country', 'Country'); as err) {
+            <div class="field-error">{{ err }}</div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 4: Notes -->
+    <div class="form-section">
+      <h2 class="section-title">Notes</h2>
+      <div class="form-field">
+        <label class="form-label" for="notes">Account Notes</label>
+        <textarea
+          id="notes"
+          rows="4"
+          class="form-control"
+          formControlName="notes"
+          placeholder="Add context about onboarding, key stakeholders, or follow-up dates..."
+          [class.is-invalid]="hasError('notes')"
+        ></textarea>
+        <div class="notes-meta">
+          @if (getFieldError('notes', 'Notes'); as err) {
+            <span class="field-error">{{ err }}</span>
+          } @else {
+            <span class="field-hint">Optional internal notes for this customer.</span>
+          }
+          <span class="field-hint">{{ form.controls.notes.value.length }} / 2000</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-footer">
+      <a
+        [routerLink]="isEditMode() ? ['/customers', customerIdParam()] : ['/customers']"
+        class="btn btn-secondary"
+      >
+        Cancel
+      </a>
+      <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+        @if (submitting()) {
+          {{ isEditMode() ? 'Saving Changes...' : 'Creating Customer...' }}
+        } @else {
+          {{ isEditMode() ? 'Save Changes' : 'Create Customer' }}
+        }
+      </button>
+    </div>
+  </form>
+}

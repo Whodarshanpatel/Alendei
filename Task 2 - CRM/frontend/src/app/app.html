@@ -1,0 +1,88 @@
+<div class="crm-shell">
+  @if (sidebarOpen()) {
+    <div class="sidebar-backdrop" (click)="closeSidebar()"></div>
+  }
+
+  <!-- Sidebar Navigation -->
+  <aside class="sidebar" [class.sidebar-open]="sidebarOpen()">
+    <div class="brand">
+      <div class="brand-mark">P</div>
+      <div>
+        <div class="brand-name">PulseCRM</div>
+        <div class="brand-sub">Customer Operations</div>
+      </div>
+    </div>
+
+    <nav class="nav-menu" aria-label="Main navigation">
+      <div class="nav-section-label">Workspace</div>
+
+      <a
+        routerLink="/dashboard"
+        routerLinkActive="nav-link-active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        class="nav-link"
+        (click)="closeSidebar()"
+      >
+        <span class="nav-icon" aria-hidden="true">&#9638;</span>
+        <span>Dashboard</span>
+      </a>
+
+      <a
+        routerLink="/customers"
+        routerLinkActive="nav-link-active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        class="nav-link"
+        (click)="closeSidebar()"
+      >
+        <span class="nav-icon" aria-hidden="true">&#9776;</span>
+        <span>Customers</span>
+      </a>
+
+      <a
+        routerLink="/customers/new"
+        routerLinkActive="nav-link-active"
+        class="nav-link"
+        (click)="closeSidebar()"
+      >
+        <span class="nav-icon" aria-hidden="true">+</span>
+        <span>Add Customer</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="env-badge">
+        <span class="env-dot"></span>
+        <span>MEAN Stack &bull; MongoDB Live</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Column -->
+  <div class="main-area">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button
+          type="button"
+          class="menu-toggle"
+          aria-label="Toggle navigation menu"
+          (click)="toggleSidebar()"
+        >
+          &#9776;
+        </button>
+        <div class="topbar-title">Customer Relationship Management</div>
+      </div>
+
+      <div class="topbar-right">
+        <a routerLink="/customers" class="btn btn-sm btn-secondary">All Customers</a>
+        <a routerLink="/customers/new" class="btn btn-sm btn-primary">+ New Customer</a>
+      </div>
+    </header>
+
+    <main class="content-area">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<app-toast-container />

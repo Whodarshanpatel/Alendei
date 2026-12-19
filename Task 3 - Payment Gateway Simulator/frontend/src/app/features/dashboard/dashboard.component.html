@@ -1,0 +1,313 @@
+<div class="dashboard-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Gateway Overview</h1>
+      <p class="page-subtitle">
+        Live simulated payment activity, transaction analytics, and webhook delivery health
+      </p>
+    </div>
+
+    <div class="header-actions">
+      @if (lastUpdated()) {
+        <span class="updated-at">Updated {{ lastUpdated() | date: 'shortTime' }}</span>
+      }
+      <button
+        type="button"
+        class="refresh-btn"
+        [disabled]="loading()"
+        (click)="loadDashboard()"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 4 23 10 17 10" />
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+        </svg>
+        <span>{{ loading() ? 'Refreshing...' : 'Refresh' }}</span>
+      </button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <section class="panel">
+      <app-loading-spinner message="Fetching live dashboard metrics from MongoDB..." />
+    </section>
+  } @else if (errorMessage()) {
+    <app-empty-state
+      variant="error"
+      title="Dashboard Data Unavailable"
+      [description]="errorMessage()!"
+      actionLabel="Retry Connection"
+      (action)="loadDashboard()"
+    />
+  } @else {
+    @if (paymentStats(); as stats) {
+      <section class="kpi-grid" aria-label="Payment and webhook metrics">
+        <app-kpi-card
+          label="Total Payments"
+          [value]="stats.totalPayments"
+          [subtitle]="stats.createdPayments + ' created · ' + stats.refundedPayments + ' refunded'"
+          icon="payments"
+          tone="indigo"
+        />
+        <app-kpi-card
+          label="Successful Payments"
+          [value]="stats.successfulPayments"
+          [subtitle]="(stats.successRatePercentage | number: '1.0-2') + '% overall success rate'"
+          icon="success"
+          tone="emerald"
+        />
+        <app-kpi-card
+          label="Failed Payments"
+          [value]="stats.failedPayments"
+          subtitle="Simulated declines & errors"
+          icon="failed"
+          tone="rose"
+        />
+        <app-kpi-card
+          label="Pending Payments"
+          [value]="stats.pendingPayments"
+          subtitle="Awaiting simulation outcome"
+          icon="pending"
+          tone="amber"
+        />
+        <app-kpi-card
+          label="Refunded Payments"
+          [value]="stats.refundedPayments"
+          [subtitle]="(stats.totalRefundedValue | currency: 'INR':'symbol':'1.0-2') + ' refunded'"
+          icon="refund"
+          tone="violet"
+        />
+        <app-kpi-card
+          label="Successful Value"
+          [value]="(stats.totalSuccessfulValue | currency: 'INR':'symbol':'1.0-2') ?? '₹0'"
+          subtitle="Settled simulated INR volume"
+          icon="value"
+          tone="emerald"
+        />
+        @if (webhookStats(); as wh) {
+          <app-kpi-card
+            label="Webhook Success Rate"
+            [value]="(wh.webhookDeliverySuccessRate | number: '1.0-2') + '%'"
+            [subtitle]="wh.successfulDeliveries + ' / ' + wh.totalDeliveryAttempts + ' deliveries'"
+            icon="webhook"
+            tone="slate"
+          />
+        }
+      </section>
+    }
+
+    <section class="analytics-grid">
+      <article class="panel analytics-panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Payment Analytics</h2>
+            <p class="panel-subtitle">Daily successful vs. failed simulated payments</p>
+          </div>
+
+          <div class="range-group" role="group" aria-label="Analytics date range">
+            @for (days of [7, 14, 30]; track days) {
+              <button
+                type="button"
+                class="range-btn"
+                [class.active]="selectedDays() === days"
+                (click)="onChangeRange(days)"
+              >
+                {{ days }}D
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (analyticsLoading()) {
+          <app-loading-spinner message="Updating analytics..." />
+        } @else if (analytics(); as chartData) {
+          <div class="analytics-summary">
+            <div class="summary-pill">
+              <span class="pill-label">Total</span>
+              <strong>{{ chartData.summary.totalPayments }}</strong>
+            </div>
+            <div class="summary-pill summary-pill--success">
+              <span class="pill-label">Success</span>
+              <strong>{{ chartData.summary.successfulPayments }}</strong>
+            </div>
+            <div class="summary-pill summary-pill--failed">
+              <span class="pill-label">Failed</span>
+              <strong>{{ chartData.summary.failedPayments }}</strong>
+            </div>
+            <div class="summary-pill">
+              <span class="pill-label">Value</span>
+              <strong>{{
+                chartData.summary.successfulTransactionValue | currency: 'INR':'symbol':'1.0-0'
+              }}</strong>
+            </div>
+          </div>
+
+          @if (chartData.daily.length === 0) {
+            <app-empty-state
+              title="No analytics data in this range"
+              description="Create and simulate payments to see daily transaction volume and success/failure trends."
+            />
+          } @else {
+            <div class="chart-legend">
+              <span class="legend-item"><span class="swatch swatch--success"></span>Successful</span>
+              <span class="legend-item"><span class="swatch swatch--failed"></span>Failed</span>
+            </div>
+
+            <div class="bar-chart">
+              @for (day of chartData.daily; track trackByDate($index, day)) {
+                <div
+                  class="bar-col"
+                  [title]="
+                    day.date +
+                    ' | Success: ' +
+                    day.successfulPayments +
+                    ' | Failed: ' +
+                    day.failedPayments +
+                    ' | Value: ₹' +
+                    day.successfulTransactionValue
+                  "
+                >
+                  <div class="bar-track">
+                    <div
+                      class="bar bar--success"
+                      [style.height.%]="barHeightPercent(day.successfulPayments)"
+                    >
+                      @if (day.successfulPayments > 0) {
+                        <span class="bar-count">{{ day.successfulPayments }}</span>
+                      }
+                    </div>
+                    <div
+                      class="bar bar--failed"
+                      [style.height.%]="barHeightPercent(day.failedPayments)"
+                    >
+                      @if (day.failedPayments > 0) {
+                        <span class="bar-count">{{ day.failedPayments }}</span>
+                      }
+                    </div>
+                  </div>
+                  <span class="bar-date">{{ day.date.slice(5) }}</span>
+                  <span class="bar-value">{{
+                    day.successfulTransactionValue | currency: 'INR':'symbol':'1.0-0'
+                  }}</span>
+                </div>
+              }
+            </div>
+          }
+        }
+      </article>
+
+      @if (webhookStats(); as wh) {
+        <article class="panel webhook-panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Webhook Statistics</h2>
+              <p class="panel-subtitle">Registered endpoints and delivery telemetry</p>
+            </div>
+          </div>
+
+          <div class="rate-block">
+            <div class="rate-row">
+              <span>Delivery Success Rate</span>
+              <strong>{{ wh.webhookDeliverySuccessRate | number: '1.0-2' }}%</strong>
+            </div>
+            <div class="progress-track">
+              <div
+                class="progress-fill"
+                [style.width.%]="wh.webhookDeliverySuccessRate"
+              ></div>
+            </div>
+          </div>
+
+          <dl class="stat-list">
+            <div class="stat-row">
+              <dt>Total Webhook Configs</dt>
+              <dd>{{ wh.totalWebhooks }}</dd>
+            </div>
+            <div class="stat-row">
+              <dt>Active Endpoints</dt>
+              <dd class="text-success">{{ wh.activeWebhooks }}</dd>
+            </div>
+            <div class="stat-row">
+              <dt>Total Webhook Events</dt>
+              <dd>{{ wh.totalWebhookEvents }}</dd>
+            </div>
+            <div class="stat-row">
+              <dt>Successful Deliveries</dt>
+              <dd class="text-success">{{ wh.successfulDeliveries }}</dd>
+            </div>
+            <div class="stat-row">
+              <dt>Failed Deliveries</dt>
+              <dd class="text-failed">{{ wh.failedDeliveries }}</dd>
+            </div>
+            <div class="stat-row">
+              <dt>Retrying Deliveries</dt>
+              <dd class="text-pending">{{ wh.retryingDeliveries }}</dd>
+            </div>
+            <div class="stat-row">
+              <dt>Total Delivery Attempts</dt>
+              <dd>{{ wh.totalDeliveryAttempts }}</dd>
+            </div>
+          </dl>
+        </article>
+      }
+    </section>
+
+    <section class="panel transactions-panel">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Recent Transactions</h2>
+          <p class="panel-subtitle">Latest 10 payment orders recorded in MongoDB</p>
+        </div>
+      </div>
+
+      @if (recentTransactions().length === 0) {
+        <app-empty-state
+          title="No transactions recorded yet"
+          description="Once payments are created via the API or Create Payment page, the latest 10 transactions will appear here."
+        />
+      } @else {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Payment ID</th>
+                <th>Customer</th>
+                <th>Method</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (tx of recentTransactions(); track trackByPaymentId($index, tx)) {
+                <tr>
+                  <td>
+                    <a [routerLink]="['/payments', tx.paymentId]" class="mono id-main id-link">
+                      {{ tx.paymentId }}
+                    </a>
+                    <div class="mono id-sub">{{ tx.orderId }}</div>
+                  </td>
+                  <td>
+                    <div class="customer-name">{{ tx.customerName }}</div>
+                    <div class="mono id-sub">{{ tx.customerId }}</div>
+                  </td>
+                  <td>
+                    <span class="method-pill">{{ tx.paymentMethod }}</span>
+                  </td>
+                  <td class="amount-cell">
+                    {{ tx.amount | currency: tx.currency:'symbol':'1.2-2' }}
+                  </td>
+                  <td>
+                    <app-status-badge [status]="tx.status" />
+                  </td>
+                  <td class="time-cell">
+                    {{ tx.timestamp | date: 'medium' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

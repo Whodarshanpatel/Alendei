@@ -1,0 +1,222 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-subtitle">Real-time overview of customer accounts, status breakdown, and recent activity</p>
+  </div>
+
+  <div class="header-actions">
+    <button type="button" class="btn btn-secondary" [disabled]="loading()" (click)="loadStats()">
+      Refresh
+    </button>
+    <button
+      type="button"
+      class="btn btn-success"
+      [disabled]="exporting() || loading()"
+      (click)="exportAllToExcel()"
+    >
+      {{ exporting() ? 'Exporting...' : 'Export to Excel' }}
+    </button>
+    <a routerLink="/customers" class="btn btn-secondary">View Customers</a>
+    <a routerLink="/customers/new" class="btn btn-primary">+ Add Customer</a>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="card">
+    <app-loading-spinner label="Loading dashboard metrics from MongoDB..." />
+  </div>
+} @else if (errorMessage()) {
+  <div class="alert alert-danger">
+    <div>
+      <strong>Unable to load dashboard</strong>
+      <div>{{ errorMessage() }}</div>
+    </div>
+    <button type="button" class="btn btn-sm btn-secondary" (click)="loadStats()">Retry</button>
+  </div>
+} @else if (stats(); as data) {
+  <!-- KPI Summary Cards -->
+  <section class="kpi-grid">
+    <div class="card kpi-card">
+      <div class="kpi-label">Total Customers</div>
+      <div class="kpi-value">{{ data.summary.totalCustomers }}</div>
+      <div class="kpi-meta">Stored in MongoDB</div>
+    </div>
+
+    <div class="card kpi-card kpi-active">
+      <div class="kpi-label">Active Customers</div>
+      <div class="kpi-value">{{ data.summary.activeCustomers }}</div>
+      <div class="kpi-meta">{{ data.summary.activeRate }}% active rate</div>
+    </div>
+
+    <div class="card kpi-card kpi-inactive">
+      <div class="kpi-label">Inactive Customers</div>
+      <div class="kpi-value">{{ data.summary.inactiveCustomers }}</div>
+      <div class="kpi-meta">{{ inactivePercentage() }}% of total accounts</div>
+    </div>
+
+    <div class="card kpi-card">
+      <div class="kpi-label">Acquisition Sources</div>
+      <div class="kpi-value">{{ data.charts.sourceDistribution.length }}</div>
+      <div class="kpi-meta">{{ data.charts.topCompanies.length }} top companies tracked</div>
+    </div>
+  </section>
+
+  <!-- Statistics & Charts -->
+  <section class="charts-grid">
+    <!-- Status Donut Chart -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Customer Status Split</h2>
+      </div>
+      <div class="card-body donut-card">
+        @if (data.summary.totalCustomers === 0) {
+          <p class="muted-note">Add customers to visualize status distribution.</p>
+        } @else {
+          <div class="donut-wrap">
+            <svg viewBox="0 0 132 132" class="donut-svg" aria-label="Customer status chart">
+              <circle cx="66" cy="66" r="52" class="donut-track" />
+              <circle
+                cx="66"
+                cy="66"
+                r="52"
+                class="donut-segment"
+                [attr.stroke-dasharray]="donutStrokeDasharray()"
+              />
+            </svg>
+            <div class="donut-center">
+              <span class="donut-pct">{{ activePercentage() }}%</span>
+              <span class="donut-sub">Active</span>
+            </div>
+          </div>
+
+          <div class="donut-legend">
+            <div class="legend-row">
+              <span class="legend-dot legend-dot-active"></span>
+              <span class="legend-label">Active</span>
+              <strong>{{ data.summary.activeCustomers }}</strong>
+            </div>
+            <div class="legend-row">
+              <span class="legend-dot legend-dot-inactive"></span>
+              <span class="legend-label">Inactive</span>
+              <strong>{{ data.summary.inactiveCustomers }}</strong>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Sources Breakdown -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Customers by Source</h2>
+      </div>
+      <div class="card-body">
+        @if (data.charts.sourceDistribution.length === 0) {
+          <p class="muted-note">No source data recorded yet.</p>
+        } @else {
+          <div class="bar-list">
+            @for (item of data.charts.sourceDistribution; track item.label) {
+              <div class="bar-item">
+                <div class="bar-head">
+                  <span>{{ item.label || 'Unspecified' }}</span>
+                  <strong>{{ item.count }}</strong>
+                </div>
+                <div class="bar-track">
+                  <div
+                    class="bar-fill bar-fill-primary"
+                    [style.width.%]="getBarWidth(item.count, maxSourceCount())"
+                  ></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Top Companies -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Top Companies</h2>
+      </div>
+      <div class="card-body">
+        @if (data.charts.topCompanies.length === 0) {
+          <p class="muted-note">No company records yet.</p>
+        } @else {
+          <div class="bar-list">
+            @for (company of data.charts.topCompanies; track company.label) {
+              <div class="bar-item">
+                <div class="bar-head">
+                  <span>{{ company.label }}</span>
+                  <strong>{{ company.count }}</strong>
+                </div>
+                <div class="bar-track">
+                  <div
+                    class="bar-fill bar-fill-emerald"
+                    [style.width.%]="getBarWidth(company.count, maxCompanyCount())"
+                  ></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Recently Added Customers -->
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Recently Added Customers</h2>
+      <a routerLink="/customers" class="btn btn-sm btn-ghost">View all &rarr;</a>
+    </div>
+
+    @if (data.recentlyAddedCustomers.length === 0) {
+      <div class="empty-state">
+        <h3>No customers yet</h3>
+        <p>Start building your CRM database by adding your first customer record.</p>
+        <a routerLink="/customers/new" class="btn btn-primary">+ Add First Customer</a>
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Customer ID</th>
+              <th>Name</th>
+              <th>Company</th>
+              <th>Source</th>
+              <th>Status</th>
+              <th>Created</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (customer of data.recentlyAddedCustomers; track customer._id) {
+              <tr>
+                <td>
+                  <span class="mono-code">{{ customer.customerId }}</span>
+                </td>
+                <td>
+                  <div class="cell-primary">{{ customer.fullName }}</div>
+                  <div class="cell-secondary">{{ customer.email }}</div>
+                </td>
+                <td>{{ customer.companyName }}</td>
+                <td>{{ customer.source || '—' }}</td>
+                <td>
+                  <app-status-badge [status]="customer.status" />
+                </td>
+                <td>{{ customer.createdAt | date: 'mediumDate' }}</td>
+                <td class="text-right">
+                  <a [routerLink]="['/customers', customer._id]" class="btn btn-sm btn-secondary">
+                    View
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}

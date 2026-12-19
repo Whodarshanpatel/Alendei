@@ -1,0 +1,284 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Customers</h1>
+    <p class="page-subtitle">Search, filter, sort, and manage customer accounts in MongoDB</p>
+  </div>
+
+  <div class="header-actions">
+    <button
+      type="button"
+      class="btn btn-success"
+      [disabled]="exporting() || loading()"
+      (click)="exportToExcel()"
+    >
+      @if (exporting()) {
+        Exporting...
+      } @else if (hasActiveFilters()) {
+        Export Filtered to Excel
+      } @else {
+        Export to Excel
+      }
+    </button>
+  </div>
+</div>
+
+<!-- Filter & Search Controls -->
+<section class="card filter-card">
+  <div class="filter-bar">
+    <div class="search-box">
+      <label class="form-label" for="customer-search">Search</label>
+      <input
+        id="customer-search"
+        type="search"
+        class="form-control"
+        placeholder="Search by name, email, phone, company, or ID..."
+        [ngModel]="searchInput()"
+        (ngModelChange)="onSearchChange($event)"
+      />
+    </div>
+
+    <div class="filter-field">
+      <label class="form-label" for="status-filter">Status</label>
+      <select
+        id="status-filter"
+        class="form-control"
+        [ngModel]="statusFilter()"
+        (ngModelChange)="onStatusChange($event)"
+      >
+        <option value="">All Statuses</option>
+        <option value="Active">Active</option>
+        <option value="Inactive">Inactive</option>
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label class="form-label" for="company-filter">Company</label>
+      <select
+        id="company-filter"
+        class="form-control"
+        [ngModel]="companyFilter()"
+        (ngModelChange)="onCompanyChange($event)"
+      >
+        <option value="">All Companies</option>
+        @for (company of companies(); track company) {
+          <option [value]="company">{{ company }}</option>
+        }
+      </select>
+    </div>
+
+    @if (hasActiveFilters()) {
+      <div class="filter-reset">
+        <button type="button" class="btn btn-secondary" (click)="clearFilters()">
+          Clear Filters
+        </button>
+      </div>
+    }
+  </div>
+</section>
+
+<!-- Data Table Card -->
+<section class="card">
+  @if (loading()) {
+    <app-loading-spinner label="Fetching customers..." />
+  } @else if (errorMessage()) {
+    <div class="card-body">
+      <div class="alert alert-danger">
+        <div>
+          <strong>Unable to load customers</strong>
+          <div>{{ errorMessage() }}</div>
+        </div>
+        <button type="button" class="btn btn-sm btn-secondary" (click)="fetchCustomers()">
+          Retry
+        </button>
+      </div>
+    </div>
+  } @else if (customers().length === 0) {
+    <div class="empty-state">
+      <h3>
+        @if (hasActiveFilters()) {
+          No matching customers found
+        } @else {
+          No customers in the database yet
+        }
+      </h3>
+      <p>
+        @if (hasActiveFilters()) {
+          Try adjusting your search keywords or clearing active filters.
+        } @else {
+          Create your first customer profile to start managing relationships.
+        }
+      </p>
+      @if (hasActiveFilters()) {
+        <button type="button" class="btn btn-secondary" (click)="clearFilters()">
+          Reset Filters
+        </button>
+      } @else {
+        <a routerLink="/customers/new" class="btn btn-primary">+ Add Customer</a>
+      }
+    </div>
+  } @else {
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>
+              <button type="button" class="sort-btn" (click)="toggleSort('customerId')">
+                Customer ID <span>{{ getSortIndicator('customerId') }}</span>
+              </button>
+            </th>
+            <th>
+              <button type="button" class="sort-btn" (click)="toggleSort('fullName')">
+                Full Name <span>{{ getSortIndicator('fullName') }}</span>
+              </button>
+            </th>
+            <th>
+              <button type="button" class="sort-btn" (click)="toggleSort('email')">
+                Email <span>{{ getSortIndicator('email') }}</span>
+              </button>
+            </th>
+            <th>Phone</th>
+            <th>
+              <button type="button" class="sort-btn" (click)="toggleSort('companyName')">
+                Company <span>{{ getSortIndicator('companyName') }}</span>
+              </button>
+            </th>
+            <th>
+              <button type="button" class="sort-btn" (click)="toggleSort('status')">
+                Status <span>{{ getSortIndicator('status') }}</span>
+              </button>
+            </th>
+            <th>
+              <button type="button" class="sort-btn" (click)="toggleSort('createdAt')">
+                Created Date <span>{{ getSortIndicator('createdAt') }}</span>
+              </button>
+            </th>
+            <th class="actions-col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (customer of customers(); track customer._id) {
+            <tr>
+              <td>
+                <a [routerLink]="['/customers', customer._id]" class="mono-code">
+                  {{ customer.customerId }}
+                </a>
+              </td>
+              <td>
+                <div class="name-cell">
+                  <a [routerLink]="['/customers', customer._id]" class="customer-link">
+                    {{ customer.fullName }}
+                  </a>
+                  @if (customer.jobTitle) {
+                    <span class="job-subtitle">{{ customer.jobTitle }}</span>
+                  }
+                </div>
+              </td>
+              <td>{{ customer.email }}</td>
+              <td class="nowrap">{{ customer.phone }}</td>
+              <td>{{ customer.companyName }}</td>
+              <td>
+                <app-status-badge [status]="customer.status" />
+              </td>
+              <td class="nowrap">{{ customer.createdAt | date: 'mediumDate' }}</td>
+              <td class="actions-cell">
+                <div class="row-actions">
+                  <a
+                    [routerLink]="['/customers', customer._id]"
+                    class="btn btn-sm btn-secondary"
+                    title="View details"
+                  >
+                    View
+                  </a>
+                  <a
+                    [routerLink]="['/customers', customer._id, 'edit']"
+                    class="btn btn-sm btn-secondary"
+                    title="Edit customer"
+                  >
+                    Edit
+                  </a>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-ghost delete-btn"
+                    title="Delete customer"
+                    (click)="promptDelete(customer)"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination Footer -->
+    <div class="pagination-bar">
+      <div class="pagination-info">
+        <span>Showing <strong>{{ rangeSummary() }}</strong> customers</span>
+        <label class="limit-picker">
+          <span>Rows:</span>
+          <select
+            class="form-control limit-select"
+            [ngModel]="limit()"
+            (ngModelChange)="onLimitChange($event)"
+          >
+            <option [ngValue]="10">10</option>
+            <option [ngValue]="20">20</option>
+            <option [ngValue]="50">50</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="pagination-controls">
+        <button
+          type="button"
+          class="btn btn-sm btn-secondary"
+          [disabled]="!pagination().hasPrevPage"
+          (click)="goToPage(page() - 1)"
+        >
+          Previous
+        </button>
+
+        @for (num of pageNumbers(); track num) {
+          <button
+            type="button"
+            class="btn btn-sm"
+            [class.btn-primary]="num === pagination().page"
+            [class.btn-secondary]="num !== pagination().page"
+            (click)="goToPage(num)"
+          >
+            {{ num }}
+          </button>
+        }
+
+        <button
+          type="button"
+          class="btn btn-sm btn-secondary"
+          [disabled]="!pagination().hasNextPage"
+          (click)="goToPage(page() + 1)"
+        >
+          Next
+        </button>
+      </div>
+    </div>
+  }
+</section>
+
+<app-confirm-dialog
+  [open]="deleteTarget() !== null"
+  title="Delete Customer"
+  [message]="
+    deleteTarget()
+      ? 'Are you sure you want to permanently delete ' +
+        deleteTarget()!.fullName +
+        ' (' +
+        deleteTarget()!.customerId +
+        ')? This action cannot be undone.'
+      : ''
+  "
+  confirmText="Delete Customer"
+  [busy]="deleting()"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()"
+/>

@@ -1,0 +1,219 @@
+<div class="webhooks-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Webhook Configurations</h1>
+      <p class="page-subtitle">
+        Manage registered HTTP endpoints, event subscriptions, and active delivery states
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn btn-secondary" [disabled]="loading()" (click)="fetchWebhooks()">
+        Refresh
+      </button>
+      <a routerLink="/webhooks/create" class="btn btn-primary">+ Register Webhook</a>
+    </div>
+  </div>
+
+  <section class="panel filters-panel">
+    <form class="filters-grid" (ngSubmit)="onSearchSubmit()">
+      <div class="filter-group filter-search">
+        <label for="webhook-search">Search</label>
+        <div class="search-row">
+          <input
+            id="webhook-search"
+            type="text"
+            name="search"
+            [(ngModel)]="searchTerm"
+            placeholder="Search by Webhook Name, ID, or Destination URL..."
+          />
+          <button type="submit" class="btn btn-secondary">Search</button>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <label for="webhook-active">Status</label>
+        <select
+          id="webhook-active"
+          name="isActive"
+          [(ngModel)]="selectedActive"
+          (change)="onFilterChange()"
+        >
+          <option value="">All Statuses</option>
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="webhook-event">Subscribed Event</label>
+        <select
+          id="webhook-event"
+          name="event"
+          [(ngModel)]="selectedEvent"
+          (change)="onFilterChange()"
+        >
+          <option value="">All Events</option>
+          @for (evt of eventOptions; track evt.value) {
+            <option [value]="evt.value">{{ evt.label }}</option>
+          }
+        </select>
+      </div>
+
+      @if (hasActiveFilters()) {
+        <div>
+          <button type="button" class="btn btn-ghost" (click)="onResetFilters()">
+            Clear Filters
+          </button>
+        </div>
+      }
+    </form>
+  </section>
+
+  <section class="panel">
+    @if (loading()) {
+      <app-loading-spinner message="Loading webhook configurations..." />
+    } @else if (errorMessage()) {
+      <app-empty-state
+        variant="error"
+        title="Unable to Load Webhooks"
+        [description]="errorMessage()!"
+        actionLabel="Retry"
+        (action)="fetchWebhooks()"
+      />
+    } @else if (webhooks().length === 0) {
+      @if (hasActiveFilters()) {
+        <app-empty-state
+          title="No matching webhook configurations"
+          description="Try clearing or adjusting your search and filter criteria."
+          actionLabel="Clear Filters"
+          (action)="onResetFilters()"
+        />
+      } @else {
+        <app-empty-state
+          title="No webhooks registered yet"
+          description="Register an HTTP or HTTPS destination URL to start receiving signed payment events."
+        />
+      }
+    } @else {
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Webhook Name</th>
+              <th>Config ID</th>
+              <th>Destination URL</th>
+              <th>Subscribed Events</th>
+              <th>Status</th>
+              <th>Created Date</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (wh of webhooks(); track wh.webhookId) {
+              <tr>
+                <td>
+                  <div class="wh-name">{{ wh.name }}</div>
+                  @if (wh.description) {
+                    <div class="wh-desc">{{ wh.description }}</div>
+                  }
+                </td>
+                <td>
+                  <a [routerLink]="['/webhooks', wh.webhookId]" class="mono id-link">
+                    {{ wh.webhookId }}
+                  </a>
+                </td>
+                <td>
+                  <span class="mono url-cell" [title]="wh.url">{{ wh.url }}</span>
+                </td>
+                <td>
+                  <div class="event-chips">
+                    @for (evt of wh.subscribedEvents; track evt) {
+                      <span class="event-chip mono">{{ evt }}</span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  <app-status-badge [status]="wh.isActive ? 'Active' : 'Inactive'" />
+                </td>
+                <td class="date-cell">{{ wh.createdAt | date: 'medium' }}</td>
+                <td class="text-right">
+                  <div class="actions-cell">
+                    <a [routerLink]="['/webhooks', wh.webhookId]" class="btn-sm btn-outline">
+                      View / Edit
+                    </a>
+                    <button
+                      type="button"
+                      class="btn-sm"
+                      [class.btn-disable]="wh.isActive"
+                      [class.btn-enable]="!wh.isActive"
+                      [disabled]="togglingId() === wh.webhookId"
+                      (click)="onToggleStatus(wh)"
+                    >
+                      @if (togglingId() === wh.webhookId) {
+                        Updating...
+                      } @else if (wh.isActive) {
+                        Disable
+                      } @else {
+                        Enable
+                      }
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-sm btn-delete"
+                      (click)="openDeleteDialog(wh)"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <div class="pagination-info">
+          Showing page <strong>{{ pagination().page }}</strong> of
+          <strong>{{ pagination().totalPages }}</strong> ({{ pagination().total }} total webhooks)
+        </div>
+        <div class="pagination-controls">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="pagination().page <= 1"
+            (click)="goToPage(pagination().page - 1)"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="pagination().page >= pagination().totalPages"
+            (click)="goToPage(pagination().page + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+</div>
+
+<app-confirm-dialog
+  [open]="pendingDelete() !== null"
+  title="Delete Webhook Configuration"
+  [message]="
+    'Are you sure you want to delete webhook \'' +
+    (pendingDelete()?.name || '') +
+    '\' (' +
+    (pendingDelete()?.webhookId || '') +
+    ')? Future payment events will no longer be delivered to this endpoint.'
+  "
+  confirmLabel="Delete Webhook"
+  tone="danger"
+  [busy]="deleting()"
+  (confirmed)="confirmDelete()"
+  (cancelled)="closeDeleteDialog()"
+/>

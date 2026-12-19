@@ -1,0 +1,172 @@
+<div class="payments-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Payments</h1>
+      <p class="page-subtitle">
+        Search, filter, sort, and manage simulated payment orders
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn btn-secondary" [disabled]="loading()" (click)="fetchPayments()">
+        Refresh
+      </button>
+      <a routerLink="/payments/create" class="btn btn-primary">+ Create Payment</a>
+    </div>
+  </div>
+
+  <section class="panel filters-panel">
+    <form class="filters-grid" (ngSubmit)="onSearchSubmit()">
+      <div class="filter-group filter-search">
+        <label for="payment-search">Search</label>
+        <div class="search-row">
+          <input
+            id="payment-search"
+            type="text"
+            name="search"
+            [(ngModel)]="searchTerm"
+            placeholder="Search Payment ID, Order ID, Customer ID, Name, Email..."
+          />
+          <button type="submit" class="btn btn-secondary">Search</button>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <label for="payment-status">Status</label>
+        <select
+          id="payment-status"
+          name="status"
+          [(ngModel)]="selectedStatus"
+          (change)="onFilterChange()"
+        >
+          <option value="">All Statuses</option>
+          @for (status of statuses; track status) {
+            <option [value]="status">{{ status }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="payment-sort">Sort By</label>
+        <select
+          id="payment-sort"
+          name="sort"
+          [(ngModel)]="sortOption"
+          (change)="onFilterChange()"
+        >
+          <option value="createdAt:desc">Date: Newest First</option>
+          <option value="createdAt:asc">Date: Oldest First</option>
+          <option value="amount:desc">Amount: High to Low</option>
+          <option value="amount:asc">Amount: Low to High</option>
+        </select>
+      </div>
+
+      @if (hasActiveFilters()) {
+        <div class="filter-reset">
+          <button type="button" class="btn btn-ghost" (click)="onResetFilters()">
+            Clear Filters
+          </button>
+        </div>
+      }
+    </form>
+  </section>
+
+  <section class="panel table-panel">
+    @if (loading()) {
+      <app-loading-spinner message="Loading payment transactions..." />
+    } @else if (errorMessage()) {
+      <app-empty-state
+        variant="error"
+        title="Unable to Load Payments"
+        [description]="errorMessage()!"
+        actionLabel="Retry"
+        (action)="fetchPayments()"
+      />
+    } @else if (payments().length === 0) {
+      @if (hasActiveFilters()) {
+        <app-empty-state
+          title="No matching payments found"
+          description="Try adjusting your search query or status filter to see matching transactions."
+          actionLabel="Clear Filters"
+          (action)="onResetFilters()"
+        />
+      } @else {
+        <app-empty-state
+          title="No payments created yet"
+          description="Create your first simulated payment order in INR to start testing payment lifecycles and webhooks."
+        />
+      }
+    } @else {
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Payment ID</th>
+              <th>Order ID</th>
+              <th>Customer Name</th>
+              <th>Customer Email</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Created At</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (payment of payments(); track payment.paymentId) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/payments', payment.paymentId]" class="mono id-link">
+                    {{ payment.paymentId }}
+                  </a>
+                </td>
+                <td class="mono order-id">{{ payment.orderId }}</td>
+                <td>
+                  <div class="customer-name">{{ payment.customerName }}</div>
+                  <div class="mono sub-text">{{ payment.customerId }}</div>
+                </td>
+                <td class="email-cell">{{ payment.customerEmail }}</td>
+                <td class="amount-cell">
+                  {{ payment.amount | currency: payment.currency:'symbol':'1.2-2' }}
+                </td>
+                <td>
+                  <app-status-badge [status]="payment.status" />
+                </td>
+                <td class="date-cell">{{ payment.createdAt | date: 'medium' }}</td>
+                <td class="text-right">
+                  <a [routerLink]="['/payments', payment.paymentId]" class="action-link">
+                    View Details
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <div class="pagination-info">
+          Showing page <strong>{{ pagination().page }}</strong> of
+          <strong>{{ pagination().totalPages }}</strong> ({{ pagination().total }} total payments)
+        </div>
+        <div class="pagination-controls">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="pagination().page <= 1"
+            (click)="goToPage(pagination().page - 1)"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="pagination().page >= pagination().totalPages"
+            (click)="goToPage(pagination().page + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+</div>

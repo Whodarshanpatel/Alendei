@@ -1,0 +1,268 @@
+<div class="detail-page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">
+        <a routerLink="/payments">Payments</a>
+        <span>/</span>
+        <span class="mono">{{ payment()?.paymentId || 'Details' }}</span>
+      </div>
+      <h1 class="page-title">Payment Details</h1>
+    </div>
+
+    <div class="header-actions">
+      <a routerLink="/payments" class="btn btn-secondary">Back to Payments</a>
+      @if (!loading() && payment()) {
+        <button type="button" class="btn btn-secondary" (click)="loadPayment()">Refresh</button>
+      }
+    </div>
+  </div>
+
+  @if (loading()) {
+    <section class="panel">
+      <app-loading-spinner message="Loading payment details..." />
+    </section>
+  } @else if (errorMessage()) {
+    <app-empty-state
+      variant="error"
+      title="Payment Not Found"
+      [description]="errorMessage()!"
+      actionLabel="Retry"
+      (action)="loadPayment()"
+    />
+  } @else if (payment(); as p) {
+    @if (actionSuccess()) {
+      <div class="alert alert--success" role="status">{{ actionSuccess() }}</div>
+    }
+    @if (actionError()) {
+      <div class="alert alert--error" role="alert">{{ actionError() }}</div>
+    }
+
+    <section class="panel summary-banner">
+      <div class="summary-left">
+        <div class="summary-ids">
+          <span class="mono pay-id">{{ p.paymentId }}</span>
+          <app-status-badge [status]="p.status" />
+        </div>
+        <div class="summary-amount">
+          {{ p.amount | currency: p.currency:'symbol':'1.2-2' }}
+        </div>
+        <div class="summary-sub">
+          Order <span class="mono">{{ p.orderId }}</span> · Method: <strong>{{ p.paymentMethod }}</strong>
+        </div>
+      </div>
+
+      <div class="summary-actions">
+        @if (canSimulate()) {
+          <button
+            type="button"
+            class="btn btn-success"
+            [disabled]="actionBusy()"
+            (click)="openActionDialog('simulate_success')"
+          >
+            Simulate Success
+          </button>
+          <button
+            type="button"
+            class="btn btn-danger"
+            [disabled]="actionBusy()"
+            (click)="openActionDialog('simulate_failed')"
+          >
+            Simulate Failure
+          </button>
+        } @else {
+          <button type="button" class="btn btn-secondary" disabled title="Only Created or Pending payments can be simulated">
+            Simulation Locked ({{ p.status }})
+          </button>
+        }
+
+        @if (canRefund()) {
+          <button
+            type="button"
+            class="btn btn-refund"
+            [disabled]="actionBusy()"
+            (click)="openActionDialog('refund')"
+          >
+            Refund Payment
+          </button>
+        } @else {
+          <button type="button" class="btn btn-secondary" disabled title="Only Success payments can be refunded">
+            Refund Unavailable
+          </button>
+        }
+      </div>
+    </section>
+
+    @if (p.failureReason) {
+      <div class="alert alert--error">
+        <strong>Failure Reason:</strong> {{ p.failureReason }}
+      </div>
+    }
+
+    @if (p.refundReason) {
+      <div class="alert alert--info">
+        <strong>Refund Reason:</strong> {{ p.refundReason }}
+      </div>
+    }
+
+    <section class="details-grid">
+      <article class="panel">
+        <h2 class="section-title">Transaction Information</h2>
+        <dl class="kv-list">
+          <div class="kv-row">
+            <dt>Payment ID</dt>
+            <dd class="mono">{{ p.paymentId }}</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Order ID</dt>
+            <dd class="mono">{{ p.orderId }}</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Status</dt>
+            <dd><app-status-badge [status]="p.status" /></dd>
+          </div>
+          <div class="kv-row">
+            <dt>Amount</dt>
+            <dd>{{ p.amount | currency: p.currency:'symbol':'1.2-2' }} ({{ p.currency }})</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Transaction Reference</dt>
+            <dd class="mono">{{ p.transactionReference || '—' }}</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Description</dt>
+            <dd>{{ p.description || '—' }}</dd>
+          </div>
+        </dl>
+      </article>
+
+      <article class="panel">
+        <h2 class="section-title">Customer &amp; Timestamps</h2>
+        <dl class="kv-list">
+          <div class="kv-row">
+            <dt>Customer ID</dt>
+            <dd class="mono">{{ p.customerId }}</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Customer Name</dt>
+            <dd>{{ p.customerName }}</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Customer Email</dt>
+            <dd>{{ p.customerEmail }}</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Created At</dt>
+            <dd>{{ p.createdAt | date: 'medium' }}</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Updated At</dt>
+            <dd>{{ p.updatedAt | date: 'medium' }}</dd>
+          </div>
+          @if (p.simulatedAt) {
+            <div class="kv-row">
+              <dt>Simulated At</dt>
+              <dd>{{ p.simulatedAt | date: 'medium' }}</dd>
+            </div>
+          }
+          @if (p.refundedAt) {
+            <div class="kv-row">
+              <dt>Refunded At</dt>
+              <dd>{{ p.refundedAt | date: 'medium' }}</dd>
+            </div>
+          }
+        </dl>
+      </article>
+    </section>
+
+    @if (metadataEntries().length > 0) {
+      <section class="panel">
+        <h2 class="section-title">Metadata</h2>
+        <div class="meta-chips">
+          @for (entry of metadataEntries(); track entry.key) {
+            <div class="meta-chip">
+              <span class="meta-key">{{ entry.key }}:</span>
+              <span class="mono meta-val">{{ entry.value }}</span>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    <section class="panel">
+      <div class="history-header">
+        <div>
+          <h2 class="section-title">Transaction History</h2>
+          <p class="section-sub">Every state transition and attempt recorded for this payment</p>
+        </div>
+      </div>
+
+      @if (sortedHistory().length === 0) {
+        <app-empty-state
+          title="No history attempts recorded"
+          description="Payment attempts and state changes will appear here."
+        />
+      } @else {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Attempt</th>
+                <th>Status</th>
+                <th>Method</th>
+                <th>Transaction Ref</th>
+                <th>Amount</th>
+                <th>Failure Reason / Notes</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of sortedHistory(); track item.attemptNumber) {
+                <tr>
+                  <td class="mono">#{{ item.attemptNumber }}</td>
+                  <td><app-status-badge [status]="item.status" /></td>
+                  <td>{{ item.paymentMethod }}</td>
+                  <td class="mono">{{ item.transactionReference || '—' }}</td>
+                  <td>{{ item.amount | currency: item.currency:'symbol':'1.2-2' }}</td>
+                  <td>
+                    @if (item.failureReason) {
+                      <span class="text-failed">{{ item.failureReason }}</span>
+                    } @else {
+                      <span>{{ item.notes || '—' }}</span>
+                    }
+                  </td>
+                  <td class="time-cell">{{ item.timestamp | date: 'medium' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>
+
+<app-confirm-dialog
+  [open]="pendingAction() !== null"
+  [title]="dialogTitle()"
+  [message]="dialogMessage()"
+  [confirmLabel]="dialogConfirmLabel()"
+  [tone]="dialogTone()"
+  [busy]="actionBusy()"
+  [selectOptions]="
+    pendingAction() === 'simulate_success' || pendingAction() === 'simulate_failed'
+      ? paymentMethods
+      : []
+  "
+  [defaultSelectedOption]="payment()?.paymentMethod || 'Simulated'"
+  [showReasonInput]="pendingAction() === 'simulate_failed' || pendingAction() === 'refund'"
+  [reasonLabel]="
+    pendingAction() === 'simulate_failed' ? 'Failure Reason (optional)' : 'Refund Reason (optional)'
+  "
+  [reasonPlaceholder]="
+    pendingAction() === 'simulate_failed'
+      ? 'e.g. Insufficient simulated balance'
+      : 'e.g. Customer requested cancellation'
+  "
+  (confirmed)="onConfirmAction($event)"
+  (cancelled)="closeActionDialog()"
+/>

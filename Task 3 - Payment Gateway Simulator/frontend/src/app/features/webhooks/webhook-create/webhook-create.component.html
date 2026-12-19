@@ -1,0 +1,167 @@
+<div class="create-webhook-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Register Webhook</h1>
+      <p class="page-subtitle">
+        Configure an endpoint URL to receive signed payment lifecycle events via HTTP POST
+      </p>
+    </div>
+
+    <a routerLink="/webhooks" class="btn btn-secondary">Back to Webhooks</a>
+  </div>
+
+  @if (createdWebhook(); as created) {
+    <section class="panel success-panel">
+      <div class="success-banner" role="status">
+        <strong>Webhook registered successfully!</strong>
+        <span>
+          Configuration <span class="mono">{{ created.webhookId }}</span> is now
+          {{ created.isActive ? 'active' : 'inactive' }} for
+          <span class="mono">{{ created.url }}</span>.
+        </span>
+      </div>
+
+      @if (created.signingSecret) {
+        <div class="secret-box">
+          <div class="secret-header">
+            <div>
+              <h3>One-Time Webhook Signing Secret</h3>
+              <p>
+                Copy and store this HMAC-SHA256 signing secret securely right now.
+                <strong>It cannot be retrieved again</strong> once you leave this screen.
+              </p>
+            </div>
+          </div>
+
+          <div class="secret-value-row">
+            <code class="mono secret-code">
+              {{ secretVisible() ? created.signingSecret : created.secretMasked }}
+            </code>
+            <div class="secret-actions">
+              <button type="button" class="btn btn-secondary" (click)="toggleSecretVisibility()">
+                {{ secretVisible() ? 'Hide' : 'Reveal' }}
+              </button>
+              <button type="button" class="btn btn-primary" (click)="copySecret()">
+                {{ secretCopied() ? 'Copied!' : 'Copy Secret' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      <div class="post-actions">
+        <a [routerLink]="['/webhooks', created.webhookId]" class="btn btn-secondary">
+          View Webhook Details
+        </a>
+        <a routerLink="/webhooks" class="btn btn-primary">Done — Go to Webhooks</a>
+      </div>
+    </section>
+  } @else {
+    <section class="panel">
+      @if (serverError()) {
+        <div class="error-banner" role="alert">
+          <strong>{{ serverError() }}</strong>
+          @if (serverErrorDetails().length > 0) {
+            <ul>
+              @for (detail of serverErrorDetails(); track $index) {
+                <li>
+                  @if (detail.field) {
+                    <span class="mono">{{ detail.field }}</span>:
+                  }
+                  {{ detail.message }}
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+        <div class="form-grid">
+          <div class="field">
+            <label for="wh-name">Webhook Name <span class="req">*</span></label>
+            <input
+              id="wh-name"
+              type="text"
+              formControlName="name"
+              placeholder="e.g. Order Fulfillment Receiver"
+            />
+            @if (hasFieldError('name')) {
+              <span class="field-error">{{ getFieldError('name') }}</span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="wh-url">Destination URL <span class="req">*</span></label>
+            <input
+              id="wh-url"
+              type="url"
+              formControlName="url"
+              placeholder="https://example.com/api/webhooks/payments"
+            />
+            @if (hasFieldError('url')) {
+              <span class="field-error">{{ getFieldError('url') }}</span>
+            }
+          </div>
+
+          <div class="field field-full">
+            <label for="wh-desc">Description</label>
+            <textarea
+              id="wh-desc"
+              rows="2"
+              formControlName="description"
+              placeholder="Optional description of what this endpoint handles..."
+            ></textarea>
+            @if (hasFieldError('description')) {
+              <span class="field-error">{{ getFieldError('description') }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="events-section">
+          <label class="section-label">
+            Event Subscriptions <span class="req">*</span>
+          </label>
+          <p class="section-hint">Select at least one payment event to subscribe to:</p>
+
+          <div class="events-grid">
+            @for (evt of eventOptions; track evt.value) {
+              <label
+                class="event-option"
+                [class.event-option--selected]="isEventSelected(evt.value)"
+              >
+                <input
+                  type="checkbox"
+                  [checked]="isEventSelected(evt.value)"
+                  (change)="onToggleEvent(evt.value)"
+                />
+                <div>
+                  <div class="mono event-title">{{ evt.label }}</div>
+                  <div class="event-desc">{{ evt.description }}</div>
+                </div>
+              </label>
+            }
+          </div>
+
+          @if (eventsTouched() && selectedEvents().length === 0) {
+            <span class="field-error">Select at least one event subscription.</span>
+          }
+        </div>
+
+        <div class="active-toggle">
+          <label class="checkbox-inline">
+            <input type="checkbox" formControlName="isActive" />
+            <span>Enable webhook immediately after registration</span>
+          </label>
+        </div>
+
+        <div class="form-actions">
+          <a routerLink="/webhooks" class="btn btn-secondary">Cancel</a>
+          <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+            {{ submitting() ? 'Registering...' : 'Register Webhook' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+</div>

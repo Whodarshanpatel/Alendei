@@ -1,0 +1,199 @@
+<div class="create-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Create Payment</h1>
+      <p class="page-subtitle">
+        Initialize a simulated INR payment order for a CRM customer
+      </p>
+    </div>
+
+    <a routerLink="/payments" class="btn btn-secondary">Back to Payments</a>
+  </div>
+
+  <section class="panel form-panel">
+    @if (serverError()) {
+      <div class="error-banner" role="alert">
+        <strong>{{ serverError() }}</strong>
+        @if (serverErrorDetails().length > 0) {
+          <ul>
+            @for (detail of serverErrorDetails(); track $index) {
+              <li>
+                @if (detail.field) {
+                  <span class="mono">{{ detail.field }}</span>:
+                }
+                {{ detail.message }}
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+
+    <div class="crm-picker-box">
+      <div class="crm-picker-header">
+        <div>
+          <label for="crm-customer-select">Select CRM Customer</label>
+          <p class="crm-picker-hint">
+            Choose an existing customer from PulseCRM to auto-fill details and guarantee webhook sync
+          </p>
+        </div>
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          [disabled]="crmLoading()"
+          (click)="loadCrmCustomers()"
+        >
+          {{ crmLoading() ? 'Loading...' : 'Refresh CRM List' }}
+        </button>
+      </div>
+
+      <select
+        id="crm-customer-select"
+        [value]="selectedCrmId()"
+        [disabled]="crmLoading()"
+        (change)="onSelectCrmCustomer($event)"
+      >
+        <option value="">-- Select a CRM Customer (or enter ID manually below) --</option>
+        @for (c of crmCustomers(); track c.customerId) {
+          <option [value]="c.customerId">
+            {{ c.customerId }} — {{ c.fullName }} ({{ c.companyName }}) [{{ c.status }}]
+          </option>
+        }
+      </select>
+
+      @if (crmLoadError()) {
+        <span class="crm-warn">{{ crmLoadError() }}</span>
+      }
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="form-grid">
+        <div class="field">
+          <label for="customerId">Customer ID <span class="req">*</span></label>
+          <input
+            id="customerId"
+            type="text"
+            formControlName="customerId"
+            placeholder="e.g. CUST-1018"
+            (blur)="onCustomerIdBlur()"
+          />
+          @if (hasFieldError('customerId')) {
+            <span class="field-error">{{ getFieldError('customerId') }}</span>
+          } @else if (customerVerification() === 'verified') {
+            <span class="field-ok">Verified CRM customer</span>
+          } @else if (customerVerification() === 'checking') {
+            <span class="field-hint">Checking customer in CRM...</span>
+          } @else if (customerVerification() === 'not_found') {
+            <span class="field-error">
+              Customer not found in CRM. Create this customer in CRM first or pick one above.
+            </span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="customerName">Customer Name <span class="req">*</span></label>
+          <input
+            id="customerName"
+            type="text"
+            formControlName="customerName"
+            placeholder="e.g. Aarav Deshmukh"
+          />
+          @if (hasFieldError('customerName')) {
+            <span class="field-error">{{ getFieldError('customerName') }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="customerEmail">Customer Email <span class="req">*</span></label>
+          <input
+            id="customerEmail"
+            type="email"
+            formControlName="customerEmail"
+            placeholder="e.g. aarav@example.com"
+          />
+          @if (hasFieldError('customerEmail')) {
+            <span class="field-error">{{ getFieldError('customerEmail') }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="amount">Amount (INR) <span class="req">*</span></label>
+          <div class="amount-input">
+            <span class="currency-prefix">INR</span>
+            <input
+              id="amount"
+              type="number"
+              step="0.01"
+              min="0.01"
+              formControlName="amount"
+              placeholder="1499.00"
+            />
+          </div>
+          @if (hasFieldError('amount')) {
+            <span class="field-error">{{ getFieldError('amount') }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="paymentMethod">Preferred Payment Method</label>
+          <select id="paymentMethod" formControlName="paymentMethod">
+            @for (method of paymentMethods; track method) {
+              <option [value]="method">{{ method }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field field-full">
+          <label for="description">Description</label>
+          <textarea
+            id="description"
+            rows="3"
+            formControlName="description"
+            placeholder="Optional payment order description..."
+          ></textarea>
+          @if (hasFieldError('description')) {
+            <span class="field-error">{{ getFieldError('description') }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="metadata-section">
+        <div class="metadata-header">
+          <div>
+            <h3>Optional Metadata</h3>
+            <p>Attach key-value attributes (e.g. plan, invoiceId, source)</p>
+          </div>
+          <button type="button" class="btn btn-secondary" (click)="addMetadataRow()">
+            + Add Metadata
+          </button>
+        </div>
+
+        @if (metadataPairs.length > 0) {
+          <div class="metadata-list" formArrayName="metadataPairs">
+            @for (pair of metadataPairs.controls; track $index; let i = $index) {
+              <div class="metadata-row" [formGroupName]="i">
+                <input type="text" formControlName="key" placeholder="Key (e.g. plan)" />
+                <input type="text" formControlName="value" placeholder="Value (e.g. pro-yearly)" />
+                <button
+                  type="button"
+                  class="btn btn-danger-ghost"
+                  aria-label="Remove metadata row"
+                  (click)="removeMetadataRow(i)"
+                >
+                  Remove
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="form-actions">
+        <a routerLink="/payments" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+          {{ submitting() ? 'Creating Payment...' : 'Create Payment Order' }}
+        </button>
+      </div>
+    </form>
+  </section>
+</div>

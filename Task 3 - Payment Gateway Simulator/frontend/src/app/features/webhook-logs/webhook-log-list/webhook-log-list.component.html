@@ -1,0 +1,253 @@
+<div class="logs-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Webhook Delivery Logs</h1>
+      <p class="page-subtitle">
+        Inspect signed event delivery attempts, HTTP responses, and retry failed deliveries
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn btn-secondary" [disabled]="loading()" (click)="fetchLogs()">
+        {{ loading() ? 'Refreshing...' : 'Refresh' }}
+      </button>
+    </div>
+  </div>
+
+  <section class="panel filters-panel">
+    <form class="filters-grid" (ngSubmit)="onSearchSubmit()">
+      <div class="filter-group filter-search">
+        <label for="log-search">Search by Event ID / URL</label>
+        <div class="search-row">
+          <input
+            id="log-search"
+            type="text"
+            name="search"
+            [(ngModel)]="eventSearch"
+            placeholder="Search Event ID (e.g. EVT-...), Log ID, or URL..."
+          />
+          <button type="submit" class="btn btn-secondary">Search</button>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <label for="log-status">Delivery Status</label>
+        <select
+          id="log-status"
+          name="deliveryStatus"
+          [(ngModel)]="selectedStatus"
+          (change)="onFilterChange()"
+        >
+          <option value="">All Statuses</option>
+          @for (status of deliveryStatuses; track status) {
+            <option [value]="status">{{ status }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="log-event">Event Type</label>
+        <select
+          id="log-event"
+          name="eventType"
+          [(ngModel)]="selectedEventType"
+          (change)="onFilterChange()"
+        >
+          <option value="">All Events</option>
+          @for (evt of eventTypes; track evt.value) {
+            <option [value]="evt.value">{{ evt.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="log-webhook">Webhook Config</label>
+        <select
+          id="log-webhook"
+          name="webhookId"
+          [(ngModel)]="selectedWebhookId"
+          (change)="onFilterChange()"
+        >
+          <option value="">All Webhooks</option>
+          @for (wh of webhookOptions(); track wh.webhookId) {
+            <option [value]="wh.webhookId">{{ wh.name }} ({{ wh.webhookId }})</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="log-sort">Sort Timestamp</label>
+        <select
+          id="log-sort"
+          name="sortOrder"
+          [(ngModel)]="sortOrder"
+          (change)="onFilterChange()"
+        >
+          <option value="desc">Newest First</option>
+          <option value="asc">Oldest First</option>
+        </select>
+      </div>
+
+      @if (hasActiveFilters()) {
+        <div>
+          <button type="button" class="btn btn-ghost" (click)="onResetFilters()">
+            Clear Filters
+          </button>
+        </div>
+      }
+    </form>
+  </section>
+
+  <section class="panel">
+    @if (loading()) {
+      <app-loading-spinner message="Loading webhook delivery logs..." />
+    } @else if (errorMessage()) {
+      <app-empty-state
+        variant="error"
+        title="Unable to Load Delivery Logs"
+        [description]="errorMessage()!"
+        actionLabel="Retry"
+        (action)="fetchLogs()"
+      />
+    } @else if (logs().length === 0) {
+      @if (hasActiveFilters()) {
+        <app-empty-state
+          title="No matching delivery logs found"
+          description="Try clearing or adjusting your Event ID search and status/event filters."
+          actionLabel="Clear Filters"
+          (action)="onResetFilters()"
+        />
+      } @else {
+        <app-empty-state
+          title="No webhook deliveries recorded yet"
+          description="Register an active webhook configuration and simulate a payment outcome or refund to see delivery logs here."
+        />
+      }
+    } @else {
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Event ID</th>
+              <th>Event Type</th>
+              <th>Webhook Config</th>
+              <th>Destination URL</th>
+              <th>Status</th>
+              <th>HTTP</th>
+              <th>Attempt</th>
+              <th>Delivered At</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (log of logs(); track log.logId) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/webhook-logs', log.logId]" class="mono id-link">
+                    {{ log.eventId }}
+                  </a>
+                  <div class="mono sub-id">{{ log.logId }}</div>
+                </td>
+                <td>
+                  <span class="event-chip mono">{{ log.eventType }}</span>
+                </td>
+                <td>
+                  @if (getWebhookName(log.webhookId); as whName) {
+                    <div class="wh-name">{{ whName }}</div>
+                  }
+                  <a [routerLink]="['/webhooks', log.webhookId]" class="mono sub-link">
+                    {{ log.webhookId }}
+                  </a>
+                </td>
+                <td>
+                  <span class="mono url-cell" [title]="log.destinationUrl">
+                    {{ log.destinationUrl }}
+                  </span>
+                </td>
+                <td>
+                  <app-status-badge [status]="log.deliveryStatus" />
+                </td>
+                <td>
+                  @if (log.httpStatus !== null) {
+                    <span
+                      class="http-pill mono"
+                      [class.http-pill--ok]="log.httpStatus >= 200 && log.httpStatus < 300"
+                      [class.http-pill--err]="log.httpStatus < 200 || log.httpStatus >= 300"
+                    >
+                      {{ log.httpStatus }}
+                    </span>
+                  } @else {
+                    <span class="http-pill http-pill--err mono">ERR</span>
+                  }
+                </td>
+                <td class="mono attempt-cell">#{{ log.attemptNumber }}</td>
+                <td class="date-cell">{{ log.deliveredAt | date: 'medium' }}</td>
+                <td class="text-right">
+                  <div class="actions-cell">
+                    <a [routerLink]="['/webhook-logs', log.logId]" class="btn-sm btn-outline">
+                      View Details
+                    </a>
+                    <button
+                      type="button"
+                      class="btn-sm btn-retry"
+                      [disabled]="!canRetry(log)"
+                      [title]="getRetryDisabledReason(log)"
+                      (click)="openRetryDialog(log)"
+                    >
+                      Retry
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <div class="pagination-info">
+          Showing page <strong>{{ pagination().page }}</strong> of
+          <strong>{{ pagination().totalPages }}</strong> ({{ pagination().total }} total attempts ·
+          max {{ maxAttempts() }} attempts/event)
+        </div>
+        <div class="pagination-controls">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="pagination().page <= 1"
+            (click)="goToPage(pagination().page - 1)"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="pagination().page >= pagination().totalPages"
+            (click)="goToPage(pagination().page + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+</div>
+
+<app-confirm-dialog
+  [open]="pendingRetryLog() !== null"
+  title="Retry Failed Webhook Delivery"
+  [message]="
+    'Confirm sending retry attempt #' +
+    ((pendingRetryLog()?.attemptNumber || 0) + 1) +
+    ' for event ' +
+    (pendingRetryLog()?.eventId || '') +
+    ' to ' +
+    (pendingRetryLog()?.destinationUrl || '') +
+    '?'
+  "
+  confirmLabel="Send Retry"
+  tone="primary"
+  [busy]="retrying()"
+  (confirmed)="confirmRetry()"
+  (cancelled)="closeRetryDialog()"
+/>

@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: paysim-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5001
+      - key: MONGODB_URI
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: WEBHOOK_TIMEOUT_MS
+        value: 5000
+      - key: WEBHOOK_MAX_RETRIES
+        value: 3
+      - key: WEBHOOK_MAX_AUTO_RETRIES
+        value: 2
+      - key: WEBHOOK_RETRY_BASE_DELAY_MS
+        value: 1000
+      - key: CRM_WEBHOOK_URL
+        sync: false
+      - key: CRM_WEBHOOK_SECRET
+        sync: false

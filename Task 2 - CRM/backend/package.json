@@ -1,0 +1,30 @@
+{
+  "name": "crm-backend",
+  "version": "1.0.0",
+  "description": "MEAN Stack CRM System Backend API",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "crm",
+    "express",
+    "mongodb",
+    "mongoose",
+    "exceljs"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "exceljs": "^4.4.0",
+    "express": "^4.21.2",
+    "express-validator": "^7.2.1",
+    "mongoose": "^8.9.5",
+    "morgan": "^1.10.0"
+  }
+}

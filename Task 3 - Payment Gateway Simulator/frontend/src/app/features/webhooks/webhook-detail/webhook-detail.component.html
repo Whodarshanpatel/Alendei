@@ -1,0 +1,244 @@
+<div class="detail-page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">
+        <a routerLink="/webhooks">Webhook Configurations</a>
+        <span>/</span>
+        <span class="mono">{{ webhook()?.webhookId || 'Details' }}</span>
+      </div>
+      <h1 class="page-title">Webhook Details</h1>
+    </div>
+
+    <div class="header-actions">
+      <a routerLink="/webhooks" class="btn btn-secondary">Back to Webhooks</a>
+      @if (!loading() && webhook()) {
+        <button type="button" class="btn btn-secondary" (click)="loadWebhook()">Refresh</button>
+      }
+    </div>
+  </div>
+
+  @if (loading()) {
+    <section class="panel">
+      <app-loading-spinner message="Loading webhook configuration..." />
+    </section>
+  } @else if (errorMessage()) {
+    <app-empty-state
+      variant="error"
+      title="Webhook Not Found"
+      [description]="errorMessage()!"
+      actionLabel="Retry"
+      (action)="loadWebhook()"
+    />
+  } @else if (webhook(); as wh) {
+    <section class="panel summary-banner">
+      <div>
+        <div class="summary-ids">
+          <span class="mono wh-id">{{ wh.webhookId }}</span>
+          <app-status-badge [status]="wh.isActive ? 'Active' : 'Inactive'" />
+        </div>
+        <h2 class="wh-title">{{ wh.name }}</h2>
+        <div class="mono wh-url">{{ wh.url }}</div>
+      </div>
+
+      <div class="summary-actions">
+        @if (!editing()) {
+          <button type="button" class="btn btn-primary" (click)="startEdit()">
+            Edit Configuration
+          </button>
+        }
+        <button
+          type="button"
+          class="btn"
+          [class.btn-warning]="wh.isActive"
+          [class.btn-success]="!wh.isActive"
+          [disabled]="toggling()"
+          (click)="toggleActive()"
+        >
+          @if (toggling()) {
+            Updating...
+          } @else if (wh.isActive) {
+            Disable Webhook
+          } @else {
+            Enable Webhook
+          }
+        </button>
+        <button
+          type="button"
+          class="btn btn-danger"
+          [disabled]="deleting()"
+          (click)="openDeleteDialog()"
+        >
+          Delete
+        </button>
+      </div>
+    </section>
+
+    @if (editing()) {
+      <section class="panel">
+        <h3 class="section-title">Edit Webhook Configuration</h3>
+
+        @if (editError()) {
+          <div class="error-banner" role="alert">
+            <strong>{{ editError() }}</strong>
+            @if (editErrorDetails().length > 0) {
+              <ul>
+                @for (detail of editErrorDetails(); track $index) {
+                  <li>
+                    @if (detail.field) {
+                      <span class="mono">{{ detail.field }}</span>:
+                    }
+                    {{ detail.message }}
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        }
+
+        <form [formGroup]="editForm" (ngSubmit)="saveEdit()" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="edit-name">Webhook Name <span class="req">*</span></label>
+              <input id="edit-name" type="text" formControlName="name" />
+              @if (hasFieldError('name')) {
+                <span class="field-error">{{ getFieldError('name') }}</span>
+              }
+            </div>
+
+            <div class="field">
+              <label for="edit-url">Destination URL <span class="req">*</span></label>
+              <input id="edit-url" type="url" formControlName="url" />
+              @if (hasFieldError('url')) {
+                <span class="field-error">{{ getFieldError('url') }}</span>
+              }
+            </div>
+
+            <div class="field field-full">
+              <label for="edit-desc">Description</label>
+              <textarea id="edit-desc" rows="2" formControlName="description"></textarea>
+              @if (hasFieldError('description')) {
+                <span class="field-error">{{ getFieldError('description') }}</span>
+              }
+            </div>
+          </div>
+
+          <div class="events-edit">
+            <label class="field-label">Subscribed Events <span class="req">*</span></label>
+            <div class="events-grid">
+              @for (evt of eventOptions; track evt.value) {
+                <label
+                  class="event-option"
+                  [class.event-option--selected]="isEventSelected(evt.value)"
+                >
+                  <input
+                    type="checkbox"
+                    [checked]="isEventSelected(evt.value)"
+                    (change)="onToggleEvent(evt.value)"
+                  />
+                  <div>
+                    <div class="mono event-title">{{ evt.label }}</div>
+                    <div class="event-desc">{{ evt.description }}</div>
+                  </div>
+                </label>
+              }
+            </div>
+            @if (eventsTouched() && selectedEvents().length === 0) {
+              <span class="field-error">Select at least one subscribed event.</span>
+            }
+          </div>
+
+          <div class="edit-actions">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              [disabled]="saving()"
+              (click)="cancelEdit()"
+            >
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-primary" [disabled]="saving()">
+              {{ saving() ? 'Saving Changes...' : 'Save Changes' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+
+    <section class="details-grid">
+      <article class="panel">
+        <h3 class="section-title">Endpoint Details</h3>
+        <dl class="kv-list">
+          <div class="kv-row">
+            <dt>Configuration ID</dt>
+            <dd class="mono">{{ wh.webhookId }}</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Name</dt>
+            <dd>{{ wh.name }}</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Description</dt>
+            <dd>{{ wh.description || '—' }}</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Destination URL</dt>
+            <dd class="mono">{{ wh.url }}</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Status</dt>
+            <dd><app-status-badge [status]="wh.isActive ? 'Active' : 'Inactive'" /></dd>
+          </div>
+        </dl>
+      </article>
+
+      <article class="panel">
+        <h3 class="section-title">Security &amp; Audit</h3>
+        <dl class="kv-list">
+          <div class="kv-row">
+            <dt>Signing Secret</dt>
+            <dd class="mono">{{ wh.secretMasked }}</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Secret Policy</dt>
+            <dd class="policy-note">Masked for security; full secret is shown only once at creation</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Subscribed Events</dt>
+            <dd>
+              <div class="event-chips">
+                @for (evt of wh.subscribedEvents; track evt) {
+                  <span class="event-chip mono">{{ evt }}</span>
+                }
+              </div>
+            </dd>
+          </div>
+          <div class="kv-row">
+            <dt>Created At</dt>
+            <dd>{{ wh.createdAt | date: 'medium' }}</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Updated At</dt>
+            <dd>{{ wh.updatedAt | date: 'medium' }}</dd>
+          </div>
+        </dl>
+      </article>
+    </section>
+  }
+</div>
+
+<app-confirm-dialog
+  [open]="deleteDialogOpen()"
+  title="Delete Webhook Configuration"
+  [message]="
+    'Are you sure you want to delete \'' +
+    (webhook()?.name || '') +
+    '\' (' +
+    (webhook()?.webhookId || '') +
+    ')? This cannot be undone.'
+  "
+  confirmLabel="Delete Webhook"
+  tone="danger"
+  [busy]="deleting()"
+  (confirmed)="confirmDelete()"
+  (cancelled)="closeDeleteDialog()"
+/>
